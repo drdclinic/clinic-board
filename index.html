@@ -15,27 +15,27 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="dark"]{color-scheme:dark;--bg:#14171d;--card:#1e222b;--text:#e8eaf0;--sub:#98a0b3;--line:#2f3541;--accent:#6c94ee;--past:#ff6b6b;--check:#7c9bff;--prog:#ffa63d;--admin:#6fa0f5;--btn:#2a2f3a}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;padding:16px}
-h1{font-size:18px;margin:0 0 4px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;padding:6px}
+h1{font-size:14px;margin:0 0 2px}
 
 .help{font-size:12px;color:var(--sub);margin:0 0 12px;line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.col{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
-.col h2{margin:0 0 8px;text-align:center;font-size:20px;color:var(--accent)}
-.add{display:flex;gap:4px;margin-bottom:8px}
-.add input{flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px}
-.add button{padding:8px 10px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
-.item{border-top:1px solid var(--line);padding:7px 2px}
-.txt{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;line-height:1.35}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 5px;min-width:0}
+.col h2{margin:0 0 3px;text-align:center;font-size:14px;color:var(--accent)}
+.add{display:flex;gap:3px;margin-bottom:3px}
+.add input{flex:1;min-width:0;padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--text);font-size:12px}
+.add button{padding:3px 6px;font-size:12px;border:0;border-radius:5px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+.item{border-top:1px solid var(--line);padding:2px 0}
+.txt{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;line-height:1.3}
 .tag.t1{color:var(--check)}.tag.t2{color:var(--prog)}.tag.t3{color:var(--admin)}
 .past{color:var(--past)}
-.tm{flex:none;min-width:46px;text-align:center;padding:2px 5px;border-radius:7px;background:var(--bg);font-size:12px;font-variant-numeric:tabular-nums}
+.tm{flex:none;min-width:36px;text-align:center;padding:0 3px;border-radius:4px;background:var(--bg);font-size:11px;font-variant-numeric:tabular-nums}
 .tm.past{background:color-mix(in srgb,var(--past) 12%,transparent)}
-.nm{flex:1;min-width:0;word-break:break-all;font-weight:400}
+.nm{flex:1;min-width:0;word-break:keep-all;overflow-wrap:anywhere;font-weight:400}
 .nm .tag{font-weight:700}
 .acts{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
 .acts button{border:0;background:var(--btn);color:var(--text);border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer}
-.top{display:flex;gap:6px;align-items:flex-start}
+.top{display:flex;gap:2px;align-items:center}
 .top .txt{flex:1;min-width:0}
 .del.mb{display:flex;align-items:center;justify-content:center;color:var(--sub);opacity:.55;background:transparent}
 .mb::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
@@ -47,8 +47,8 @@ h1{font-size:18px;margin:0 0 4px}
 .pb.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .note small{display:block;color:var(--sub);font-weight:400;font-size:11px;margin-top:2px}
 .note input{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);font-size:13px}
-.guide{margin:-4px 0 12px}
-.gsum{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--sub);opacity:.85;line-height:1.5}
+.guide{margin:0 0 4px}
+.gsum{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--sub);opacity:.85;line-height:1.5}
 .gsum span{flex:1}
 .gtog{flex:none;border:0;background:transparent;width:24px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--sub);opacity:.7;cursor:pointer}
 .gtog::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
@@ -59,24 +59,24 @@ h1{font-size:18px;margin:0 0 4px}
 .gdet b{color:var(--text)}
 .gdet ul{margin:2px 0 10px;padding-left:18px}
 .gdet ul:last-child{margin-bottom:0}
-.del{flex:none;border:0;background:transparent;opacity:.55;color:var(--past);border-radius:6px;width:26px;height:26px;font-size:16px;line-height:1;cursor:pointer}
-.empty{color:var(--sub);font-size:12px;text-align:center;padding:10px 0}
-.chips{display:flex;gap:6px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-.chiplabel{font-size:12px;color:var(--sub);margin-right:2px}
-.chip{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer}
+.del{flex:none;border:0;background:transparent;opacity:.5;color:var(--past);border-radius:4px;width:16px;height:16px;padding:0;font-size:13px;line-height:1;cursor:pointer}
+.empty{color:var(--sub);font-size:11px;text-align:center;padding:4px 0}
+.chips{display:flex;gap:4px;align-items:center;margin-bottom:4px;flex-wrap:wrap}
+.chiplabel{font-size:11px;color:var(--sub);margin-right:2px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;cursor:pointer}
 .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
-#clock{display:inline-block;font-size:14px;color:var(--sub);font-weight:400;margin-left:10px}
-.cnt{text-align:center;margin:0 0 8px;padding:6px 4px;border-radius:10px;background:var(--bg);cursor:text}
-.cnt .wl{display:block;font-size:11px;color:var(--sub)}
-.cnt .wv{font-size:16px;font-weight:700;line-height:1.3;color:var(--text);word-break:keep-all}
+#clock{display:inline-block;font-size:11px;color:var(--sub);font-weight:400;margin-left:10px}
+.cnt{text-align:center;margin:0 0 3px;padding:2px;border-radius:5px;background:var(--bg);cursor:text}
+.cnt .wl{display:block;font-size:10px;color:var(--sub)}
+.cnt .wv{font-size:12px;font-weight:700;line-height:1.3;color:var(--text);word-break:keep-all}
 .cnt .wr{color:var(--past)}
-.cnt.blank .wv{font-size:16px;font-weight:700;color:var(--sub)}
-.cnt small{display:block;font-size:11px;color:var(--sub)}
-.cnt input{width:100%;padding:6px;font-size:18px;text-align:center;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)}
+.cnt.blank .wv{font-size:12px;font-weight:700;color:var(--sub)}
+.cnt small{display:block;font-size:10px;color:var(--sub)}
+.cnt input{width:100%;padding:2px;font-size:12px;text-align:center;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)}
 .tag.t4{color:var(--sub)}
 .item.done .txt{opacity:.45;text-decoration:line-through}
 .editbox{display:flex;gap:4px;flex:1;min-width:0}
-.editbox input{flex:1;min-width:0;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font-size:14px}
+.editbox input{flex:1;min-width:0;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);font-size:12px}
 .editbox button{border:0;border-radius:6px;background:var(--accent);color:#fff;padding:0 8px;cursor:pointer}
 #toast{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--text);color:var(--bg);padding:8px 12px;border-radius:10px;gap:10px;align-items:center;font-size:13px;z-index:20}
 #toast button{border:0;background:var(--accent);color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
@@ -96,11 +96,11 @@ body.ro .note.blank{display:none}
 </head>
 <body>
 <h1>시술 현황표 <span id="clock"></span><button class="gtog open" id="ptog" aria-label="오늘 근무와 사용법 열고 닫기" aria-expanded="true"></button></h1>
-<div id="statusrow" style="font-size:12px;color:var(--sub);margin-bottom:12px;min-height:16px"><span id="status">연결 중…</span><button id="logout" hidden>로그아웃</button></div>
+<div id="statusrow" style="font-size:11px;color:var(--sub);margin-bottom:3px;min-height:14px"><span id="status">연결 중…</span><button id="logout" hidden>로그아웃</button></div>
 <div id="panel">
 <div class="chips" id="chips"></div>
 <div class="guide">
-<div class="gsum"><span>시간+내용을 입력하면 자동 정렬됨. *확인 / ~시술중 / #관리중 / 글자를 누르면 바로 수정</span><button class="gtog" id="gbtn" aria-label="사용법 자세히 보기" aria-expanded="false"></button></div>
+<div class="gsum"><span>시간+내용을 입력하면 자동 정렬됨. *확인 ~시술중 #관리중 완료 · 글자 누르면 수정</span><button class="gtog" id="gbtn" aria-label="사용법 자세히 보기" aria-expanded="false"></button></div>
 <div class="gdet" id="gdet" hidden>
 <b>1. 시간 입력</b>
 <ul>
@@ -116,7 +116,7 @@ body.ro .note.blank{display:none}
 </ul>
 <b>3. 실시간 정렬</b>
 <ul>
-<li>정렬 순서: [확인] &gt; [시술중] &gt; [관리중] &gt; ↑고정 항목 &gt; 시간 빠른 순 &gt; 완료 항목</li>
+<li>정렬 순서: [확인] &gt; [시술중] &gt; [관리중] &gt; 시간 빠른 순 &gt; 완료 항목</li>
 <li>항목을 삭제(×)하면 아래 항목이 자동으로 위로 올라와 빈틈없이 유지됩니다. 실수로 지웠다면 아래 나타나는 되돌리기를 누르세요.</li>
 <li>주의: 내용을 고치면 시간에 따라 위치가 바뀔 수 있습니다.</li>
 </ul>
@@ -124,22 +124,13 @@ body.ro .note.blank{display:none}
 <ul>
 <li>[확인]은 파랑, [시술중]은 주황, [관리중]은 연한 파랑 볼드로 표시됩니다.</li>
 <li>대기중인 시간은 검은색, 시술 예정 시간이 지나면 빨간색으로 바뀝니다.</li>
-<li>시술 완료: 항목 오른쪽 화살표를 눌러 ‘완료’를 고르면 회색 취소선으로 바뀌고 맨 아래로 내려갑니다. 같은 메뉴에서 ‘해제’로 되돌릴 수 있어요.</li>
+<li>시술 완료: 글자를 눌러 맨 앞에 <b>완료</b>를 붙이면 회색 취소선으로 바뀌고 맨 아래로 내려갑니다. 예) 완료 11:30 김은지님 필러. 앞의 [완료]를 지우면 되돌아갑니다.</li>
+<li>상태 바꾸기·해제: 글자를 눌러 맨 앞의 [확인]/[시술중]/[관리중]을 지우거나 *, ~, #을 붙이면 됩니다.</li>
 </ul>
 <b>5. 현재 대기시간</b>
 <ul>
 <li>원장님 이름 아래 ‘현재 대기시간 약 ○○ 소요’를 눌러 시간만 적습니다. 예) 1시간 30분</li>
 <li>대기시간 아래에 마지막 수정 시각이 표시됩니다.</li>
-</ul>
-<b>6. 시술 순서 메모</b>
-<ul>
-<li>대기시간 아래 점선 칸을 눌러 원장님의 시술 순서를 자유롭게 적습니다. 예) 김은지님 > 박서연님 (3번방)</li>
-<li>항목 오른쪽 화살표 → ‘순서에 추가’를 누르면 시간·상태를 뺀 내용이 메모 끝에 ‘ > ’로 이어 붙습니다. 메모 끝의 (괄호) 내용은 맨 뒤에 그대로 유지됩니다.</li>
-</ul>
-<b>7. 위로 고정</b>
-<ul>
-<li>항목 왼쪽 ↑ 버튼을 누르면 시간과 상관없이 일반 대기 항목들보다 위에 고정됩니다(먼저 고정한 순). 다시 누르면 해제됩니다.</li>
-<li>[확인]·[시술중]·[관리중] 항목은 원래대로 그보다 위에 있고, ‘완료’를 누르면 고정은 자동으로 풀립니다.</li>
 </ul>
 </div>
 </div>
@@ -265,6 +256,7 @@ function toggleDoc(d){
 }
 function fmt(val){
   if(!val)return"";
+  if(/^(\[완료\]|완료)/.test(val))return"[완료] "+fmt(val.replace(/^(\[완료\]|완료)\s*/,""));
   var m=val.match(/^(\*|\[확인\])\s*(\d{3,4})(.*)/);
   if(m&&val.indexOf(":")<0){var n=m[2];return"[확인] "+n.slice(0,-2)+":"+n.slice(-2)+m[3];}
   else if(val.charAt(0)==="*")return"[확인] "+val.replace(/^\*\s*/,"").trim();
@@ -291,10 +283,9 @@ function render(force){
     var cc=document.getElementById("col-"+d);if(cc)cc.style.display=isShown(d)?"":"none";
     var list=document.getElementById("list-"+d);if(!list)return;
     list.textContent="";
-    var mine=items.filter(function(i){return i.doctor===d;}).sort(function(a,b){return(sc(a)-sc(b))||((a.ord&&b.ord)?a.ord-b.ord:0)||(score(a.text)-score(b.text))||(a.ts-b.ts);});
+    var mine=items.filter(function(i){return i.doctor===d;}).sort(function(a,b){return(score(a.text)-score(b.text))||(a.ts-b.ts);});
     
     renderWait(d);
-    renderNote(d);
     
     
     if(!mine.length)list.appendChild(el("div","empty","대기 없음"));
@@ -309,13 +300,8 @@ function render(force){
         
         txt.appendChild(mkNm(tagTxt,nmt));
       }else txt.appendChild(mkNm(tagTxt,text));
-      txt.style.cursor="text";txt.onclick=function(){if(!canEdit)return;editing=it.id;editVal=null;render(true);};var top=el("div","top");var pinned=!!it.ord&&!done;var pb=el("button","pb"+(pinned?" on":""),"↑");pb.setAttribute("aria-label",pinned?"고정 해제":"위로 고정");pb.setAttribute("aria-pressed",pinned?"true":"false");pb.title=pinned?"고정 해제":"위로 고정";pb.onclick=function(){setOrd(it);};if(!done)top.appendChild(pb);top.appendChild(editing===it.id?editBox(it):txt);var mb=el("button","del mb"+(open===it.id?" open":""),"");mb.setAttribute("aria-label","상태");mb.onclick=function(){open=open===it.id?null:it.id;render();};top.appendChild(mb);var del=el("button","del","×");del.setAttribute("aria-label","삭제");del.onclick=function(){remove(it.id);};top.appendChild(del);row.appendChild(top);
-      var acts=el("div","acts");
-      [["확인","확인"],["시술중","시술중"],["관리중","관리중"],["완료","완료"],["해제",""]].forEach(function(p){
-        var b=el("button",null,p[0]);b.onclick=function(){open=null;save(it.id,setTag(it.text,p[1]));if(p[1]==="완료"&&it.ord&&col){it.ord=0;col.doc(it.id).update({ord:0}).catch(function(){});}};acts.appendChild(b);
-      });
-      if(!done){var an=el("button","addn","순서에 추가");an.onclick=function(){addToNote(d,it);};acts.appendChild(an);}
-      if(open===it.id)row.appendChild(acts);list.appendChild(row);
+      txt.style.cursor="text";txt.onclick=function(){if(!canEdit)return;editing=it.id;editVal=null;render(true);};var top=el("div","top");top.appendChild(editing===it.id?editBox(it):txt);var del=el("button","del","×");del.setAttribute("aria-label","삭제");del.onclick=function(){remove(it.id);};top.appendChild(del);row.appendChild(top);
+list.appendChild(row);
     });
   });
 }
@@ -334,8 +320,7 @@ var grid=document.getElementById("grid");
 DOCS.forEach(function(d){
   var c=el("div","col");c.id="col-"+d;c.appendChild(el("h2",null,d));
   var cn=el("div","cnt");cn.id="cnt-"+d;c.appendChild(cn);
-  var nb=el("div","note blank");nb.id="note-"+d;c.appendChild(nb);
-  var a=el("div","add"),inp=document.createElement("input");inp.placeholder="예: 1430 홍길동";inp.setAttribute("aria-label",d+" 입력");
+  var a=el("div","add"),inp=document.createElement("input");inp.placeholder="1430 이름";inp.setAttribute("aria-label",d+" 입력");
   var btn=el("button",null,"추가");btn.onclick=function(){add(d,inp);};
   inp.addEventListener("keydown",function(e){if(e.key==="Enter")add(d,inp);});
   a.appendChild(inp);a.appendChild(btn);c.appendChild(a);
