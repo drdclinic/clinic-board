@@ -104,6 +104,12 @@ body.ro .note.blank{display:none}
 .grid.compact .add{margin-bottom:4px}
 .grid.compact .add input{padding:6px 8px}
 .grid.compact .add button{padding:6px 10px}
+.add textarea,.editbox textarea{resize:none;overflow:hidden;font-family:inherit;line-height:1.35;display:block}
+.add textarea{flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px}
+.grid.compact .add textarea{padding:6px 8px}
+.editbox textarea{flex:1;min-width:0;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font-size:14px}
+.add{align-items:flex-start}
+.nm{white-space:pre-line}
 </style>
 </head>
 <body>
@@ -131,6 +137,7 @@ body.ro .note.blank{display:none}
 <li>정렬 순서: [확인] &gt; [시술중] &gt; [관리중] &gt; 시간 빠른 순 &gt; 완료 항목</li>
 <li>항목을 삭제(×)하면 아래 항목이 자동으로 위로 올라와 빈틈없이 유지됩니다. 실수로 지웠다면 아래 나타나는 되돌리기를 누르세요.</li>
 <li>주의: 내용을 고치면 시간에 따라 위치가 바뀔 수 있습니다.</li>
+<li>줄바꿈: 입력하거나 고칠 때 <b>Ctrl + Enter</b>를 누르면 아랫줄로 넘어갑니다. 그냥 Enter는 추가·저장입니다.</li>
 </ul>
 <b>4. 상태와 색상</b>
 <ul>
@@ -230,16 +237,16 @@ function updateClock(){
   document.getElementById("clock").textContent=n.getFullYear()+"/"+p(n.getMonth()+1)+"/"+p(n.getDate())+" ("+w+") "+p(n.getHours())+":"+p(n.getMinutes());
 }
 function editBox(it){
-  var w=el("div","editbox"),i=document.createElement("input");
+  var w=el("div","editbox"),i=document.createElement("textarea");i.rows=1;
   i.value=editVal!==null?editVal:it.text;i.setAttribute("aria-label","내용 수정");
-  i.oninput=function(){editVal=i.value;clearTimeout(timer);timer=setTimeout(commit,800);};
+  i.oninput=function(){autoH(i);editVal=i.value;clearTimeout(timer);timer=setTimeout(commit,800);};
   var timer=null,closed=false;
   function commit(){var v=i.value.trim();if(v&&fmt(v)!==it.text){it.text=fmt(v);save(it.id,it.text);}}
   function finish(){if(closed)return;closed=true;clearTimeout(timer);commit();editing=null;editVal=null;render();}
   i.onblur=finish;
-  i.addEventListener("keydown",function(e){if(e.key==="Enter")finish();if(e.key==="Escape"){closed=true;clearTimeout(timer);editing=null;editVal=null;render();}});
+  i.addEventListener("keydown",function(e){if(nlKey(i,e))return;if(e.key==="Enter"&&!e.isComposing){e.preventDefault();finish();}if(e.key==="Escape"){closed=true;clearTimeout(timer);editing=null;editVal=null;render();}});
   w.appendChild(i);
-  setTimeout(function(){i.focus();i.setSelectionRange(i.value.length,i.value.length);},0);
+  setTimeout(function(){autoH(i);i.focus();i.setSelectionRange(i.value.length,i.value.length);},0);
   return w;
 }
 function showUndo(it){
@@ -270,22 +277,24 @@ function toggleDoc(d){
 function fmt(val){
   if(!val)return"";
   if(/^(\[완료\]|완료)/.test(val))return"[완료] "+fmt(val.replace(/^(\[완료\]|완료)\s*/,""));
-  var m=val.match(/^(\*|\[확인\])\s*(\d{3,4})(.*)/);
+  var m=val.match(/^(\*|\[확인\])\s*(\d{3,4})([\s\S]*)/);
   if(m&&val.indexOf(":")<0){var n=m[2];return"[확인] "+n.slice(0,-2)+":"+n.slice(-2)+m[3];}
   else if(val.charAt(0)==="*")return"[확인] "+val.replace(/^\*\s*/,"").trim();
-  m=val.match(/^(~|\[시술중\]|시술중)\s*(\d{3,4})(.*)/);
+  m=val.match(/^(~|\[시술중\]|시술중)\s*(\d{3,4})([\s\S]*)/);
   if(m&&val.indexOf(":")<0){n=m[2];return"[시술중] "+n.slice(0,-2)+":"+n.slice(-2)+m[3];}
   else if(val.charAt(0)==="~"||val.indexOf("시술중")===0)return"[시술중] "+val.replace(/^(~\s*|시술중\s*)/,"").trim();
-  m=val.match(/^(\[관리중\]|관리중|#)\s*(\d{3,4})(.*)/);
+  m=val.match(/^(\[관리중\]|관리중|#)\s*(\d{3,4})([\s\S]*)/);
   if(m&&val.indexOf(":")<0){n=m[2];return"[관리중] "+n.slice(0,-2)+":"+n.slice(-2)+m[3];}
   else if(val.charAt(0)==="#"||val.indexOf("관리중")===0)return"[관리중] "+val.replace(/^(#\s*|관리중\s*)/,"").trim();
-  m=val.match(/^(\d{3,4})(.*)/);
+  m=val.match(/^(\d{3,4})([\s\S]*)/);
   if(m&&val.indexOf(":")<0){n=m[1];return n.slice(0,-2)+":"+n.slice(-2)+m[2];}
   return val;
 }
 function absScore(t){var m=t.match(/(\d+):(\d+)/);if(!m)return 9999;var h=parseInt(m[1],10);if(h>=1&&h<=9)h+=12;return h*100+parseInt(m[2],10);}
 function score(t){var a=absScore(t);if(t.indexOf("[확인]")===0)return-20000+a;if(t.indexOf("[시술중]")===0)return-15000+a;if(t.indexOf("[관리중]")===0)return-10000+a;if(t.indexOf("[완료]")===0)return 20000+a;return a;}
 function setTag(t,tag){var b=t.replace(/^\[(확인|시술중|관리중|완료)\]\s*/,"");return tag?"["+tag+"] "+b:b;}
+function autoH(t){t.style.height="auto";t.style.height=t.scrollHeight+"px";}
+function nlKey(t,e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey||e.shiftKey)){e.preventDefault();var a=t.selectionStart,b=t.selectionEnd;t.value=t.value.slice(0,a)+"\n"+t.value.slice(b);t.selectionStart=t.selectionEnd=a+1;autoH(t);t.dispatchEvent(new Event("input"));return true;}return false;}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function render(force){
   if(editing!==null&&!force)return;
@@ -328,15 +337,15 @@ function remove(id){
 function setStatus(s){document.getElementById("status").textContent=s;}
 function add(d,input){
   var v=input.value.trim();if(!v||!col)return;
-  col.add({doctor:d,text:fmt(v),ts:Date.now()}).then(function(){input.value="";}).catch(function(){setStatus("추가하지 못했습니다. 수정 권한을 확인해 주세요.");});
+  col.add({doctor:d,text:fmt(v),ts:Date.now()}).then(function(){input.value="";autoH(input);}).catch(function(){setStatus("추가하지 못했습니다. 수정 권한을 확인해 주세요.");});
 }
 var grid=document.getElementById("grid");
 DOCS.forEach(function(d){
   var c=el("div","col");c.id="col-"+d;var hd=el("div","head");hd.appendChild(el("h2",null,d));
   var cn=el("div","cnt");cn.id="cnt-"+d;hd.appendChild(cn);c.appendChild(hd);
-  var a=el("div","add"),inp=document.createElement("input");inp.placeholder="예: 1430 홍길동";inp.setAttribute("aria-label",d+" 입력");
+  var a=el("div","add"),inp=document.createElement("textarea");inp.rows=1;inp.oninput=function(){autoH(inp);};inp.placeholder="예: 1430 홍길동";inp.setAttribute("aria-label",d+" 입력");
   var btn=el("button",null,"추가");btn.onclick=function(){add(d,inp);};
-  inp.addEventListener("keydown",function(e){if(e.key==="Enter")add(d,inp);});
+  inp.addEventListener("keydown",function(e){if(nlKey(inp,e))return;if(e.key==="Enter"&&!e.isComposing){e.preventDefault();add(d,inp);}});
   a.appendChild(inp);a.appendChild(btn);c.appendChild(a);
   var l=el("div");l.id="list-"+d;c.appendChild(l);grid.appendChild(c);
 });
