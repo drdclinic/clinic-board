@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시술 현황표</title>
+<meta name="claude:search" content="원장님별(H, R, P, S) 시술 대기열을 시간순으로 자동 정렬해 여러 사람이 실시간으로 함께 보는 현황표입니다. 시간을 입력하면 항목이 추가되고, 확인·시술중·관리중 상태 버튼으로 표시를 바꿀 수 있습니다. 공유 스프레드시트 대기열 표와 비슷한 깔끔한 열 형태입니다.">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--sub:#6b7385;--line:#e2e5ec;--accent:#3b6fd4;--past:#e03131;--check:#1c3fd8;--prog:#e8890c;--admin:#4a86e8;--btn:#eef1f6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14171d;--card:#1e222b;--text:#e8eaf0;--sub:#98a0b3;--line:#2f3541;--accent:#6c94ee;--past:#ff6b6b;--check:#7c9bff;--prog:#ffa63d;--admin:#6fa0f5;--btn:#2a2f3a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14171d;--card:#1e222b;--text:#e8eaf0;--sub:#98a0b3;--line:#2f3541;--accent:#6c94ee;--past:#ff6b6b;--check:#7c9bff;--prog:#ffa63d;--admin:#6fa0f5;--btn:#2a2f3a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;padding:16px}
+h1{font-size:18px;margin:0 0 4px}
+
+.help{font-size:12px;color:var(--sub);margin:0 0 12px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.col h2{margin:0 0 8px;text-align:center;font-size:20px;color:var(--accent)}
+.add{display:flex;gap:4px;margin-bottom:8px}
+.add input{flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px}
+.add button{padding:8px 10px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+.item{border-top:1px solid var(--line);padding:7px 2px}
+.txt{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;line-height:1.35}
+.tag.t1{color:var(--check)}.tag.t2{color:var(--prog)}.tag.t3{color:var(--admin)}
+.past{color:var(--past)}
+.tm{flex:none;min-width:56px;text-align:center;padding:3px 6px;border-radius:8px;background:var(--bg);font-size:14px;font-variant-numeric:tabular-nums}
+.tm.past{background:color-mix(in srgb,var(--past) 12%,transparent)}
+.nm{flex:1;min-width:0;word-break:break-all;font-weight:400}
+.nm .tag{font-weight:700}
+.acts{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.acts button{border:0;background:var(--btn);color:var(--text);border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer}
+.top{display:flex;gap:6px;align-items:flex-start}
+.top .txt{flex:1;min-width:0}
+.del.mb{display:flex;align-items:center;justify-content:center;color:var(--sub);opacity:.55;background:transparent}
+.mb::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.mb.open::after{transform:translateY(2px) rotate(-135deg)}
+.note{margin:0 0 8px;padding:7px 8px;border-radius:8px;background:var(--bg);border:1px dashed var(--line);font-size:13px;font-weight:700;line-height:1.4;cursor:text;word-break:break-all}
+.note.blank{color:var(--sub);font-weight:400;font-size:12px}
+.acts .addn{background:var(--accent);color:#fff}
+.pb{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--sub);font-size:13px;font-weight:700;cursor:pointer;padding:0;line-height:1}
+.pb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.note small{display:block;color:var(--sub);font-weight:400;font-size:11px;margin-top:2px}
+.note input{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);font-size:13px}
+.guide{margin:-4px 0 12px}
+.gsum{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--sub);opacity:.85;line-height:1.5}
+.gsum span{flex:1}
+.gtog{flex:none;border:0;background:transparent;width:24px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--sub);opacity:.7;cursor:pointer}
+.gtog::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.gtog.open::after{transform:translateY(2px) rotate(-135deg)}
+.gdet{font-size:12px;color:var(--sub);line-height:1.6;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:6px}
+.gdet[hidden]{display:none}
+#ptog{display:inline-flex;vertical-align:middle;margin-left:4px}
+.gdet b{color:var(--text)}
+.gdet ul{margin:2px 0 10px;padding-left:18px}
+.gdet ul:last-child{margin-bottom:0}
+.del{flex:none;border:0;background:transparent;opacity:.55;color:var(--past);border-radius:6px;width:26px;height:26px;font-size:16px;line-height:1;cursor:pointer}
+.empty{color:var(--sub);font-size:12px;text-align:center;padding:10px 0}
+.chips{display:flex;gap:6px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.chiplabel{font-size:12px;color:var(--sub);margin-right:2px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#clock{display:inline-block;font-size:14px;color:var(--sub);font-weight:400;margin-left:10px}
+.cnt{text-align:center;margin:0 0 8px;padding:6px 4px;border-radius:10px;background:var(--bg);cursor:text}
+.cnt .wl{display:block;font-size:11px;color:var(--sub)}
+.cnt .wv{font-size:16px;font-weight:700;line-height:1.3;color:var(--text);word-break:keep-all}
+.cnt .wr{color:var(--past)}
+.cnt.blank .wv{font-size:16px;font-weight:700;color:var(--sub)}
+.cnt small{display:block;font-size:11px;color:var(--sub)}
+.cnt input{width:100%;padding:6px;font-size:18px;text-align:center;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)}
+.tag.t4{color:var(--sub)}
+.item.done .txt{opacity:.45;text-decoration:line-through}
+.editbox{display:flex;gap:4px;flex:1;min-width:0}
+.editbox input{flex:1;min-width:0;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font-size:14px}
+.editbox button{border:0;border-radius:6px;background:var(--accent);color:#fff;padding:0 8px;cursor:pointer}
+#toast{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--text);color:var(--bg);padding:8px 12px;border-radius:10px;gap:10px;align-items:center;font-size:13px;z-index:20}
+#toast button{border:0;background:var(--accent);color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
+#login{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+#login form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;width:100%;max-width:320px;text-align:center}
+#login h2{margin:0 0 6px;font-size:18px}
+#login p{margin:0 0 14px;font-size:13px;color:var(--sub)}
+#login input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:16px;margin-bottom:8px}
+#login button{width:100%;padding:10px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+#lerr{color:var(--past);font-size:12px;min-height:16px;margin-top:8px}
+body.ro .add,body.ro .acts,body.ro .del,body.ro .pb:not(.on){display:none}
+body.ro .pb,body.ro .chip{pointer-events:none}
+body.ro .txt,body.ro .note,body.ro .cnt{cursor:default!important}
+body.ro .note.blank{display:none}
+#logout{border:0;background:transparent;color:var(--sub);text-decoration:underline;font-size:12px;cursor:pointer;margin-left:6px;padding:0}
+</style>
+</head>
+<body>
+<h1>시술 현황표 <span id="clock"></span><button class="gtog open" id="ptog" aria-label="오늘 근무와 사용법 열고 닫기" aria-expanded="true"></button></h1>
+<div id="statusrow" style="font-size:12px;color:var(--sub);margin-bottom:12px;min-height:16px"><span id="status">연결 중…</span><button id="logout" hidden>로그아웃</button></div>
+<div id="panel">
+<div class="chips" id="chips"></div>
+<div class="guide">
+<div class="gsum"><span>시간+내용을 입력하면 자동 정렬됨. *확인 / ~시술중 / #관리중 / 글자를 누르면 바로 수정</span><button class="gtog" id="gbtn" aria-label="사용법 자세히 보기" aria-expanded="false"></button></div>
+<div class="gdet" id="gdet" hidden>
+<b>1. 시간 입력</b>
+<ul>
+<li>숫자만 써도 시간으로 바뀝니다. 예) 1130 울쎄라 → 11:30 울쎄라</li>
+<li>11시 4분은 1104로 입력하세요. 114로 쓰면 1:14(오후 13:14)로 인식됩니다.</li>
+<li>오후 자동 인식: 1~9로 시작하는 시간은 오후(13시~21시)로 계산됩니다. 예) 212 → 14:12, 830 → 20:30</li>
+</ul>
+<b>2. 상단 고정 (앞에 기호를 붙이기)</b>
+<ul>
+<li><b>*</b> → [확인], 시간과 상관없이 맨 위에 고정. 예) *3번방 확인 → [확인] 3번방 확인 / *1102 3번방 확인 → [확인] 11:02 3번방 확인</li>
+<li><b>~</b>, 시술중, [시술중] → [시술중]. 예) ~ 김은지님 LDM → [시술중] 김은지님 LDM</li>
+<li><b>#</b>, 관리중, [관리중] → [관리중]. 예) # 김은지님 필러 → [관리중] 김은지님 필러</li>
+</ul>
+<b>3. 실시간 정렬</b>
+<ul>
+<li>정렬 순서: [확인] &gt; [시술중] &gt; [관리중] &gt; ↑고정 항목 &gt; 시간 빠른 순 &gt; 완료 항목</li>
+<li>항목을 삭제(×)하면 아래 항목이 자동으로 위로 올라와 빈틈없이 유지됩니다. 실수로 지웠다면 아래 나타나는 되돌리기를 누르세요.</li>
+<li>주의: 내용을 고치면 시간에 따라 위치가 바뀔 수 있습니다.</li>
+</ul>
+<b>4. 상태와 색상</b>
+<ul>
+<li>[확인]은 파랑, [시술중]은 주황, [관리중]은 연한 파랑 볼드로 표시됩니다.</li>
+<li>대기중인 시간은 검은색, 시술 예정 시간이 지나면 빨간색으로 바뀝니다.</li>
+<li>시술 완료: 항목 오른쪽 화살표를 눌러 ‘완료’를 고르면 회색 취소선으로 바뀌고 맨 아래로 내려갑니다. 같은 메뉴에서 ‘해제’로 되돌릴 수 있어요.</li>
+</ul>
+<b>5. 현재 대기시간</b>
+<ul>
+<li>원장님 이름 아래 ‘현재 대기시간 약 ○○ 소요’를 눌러 시간만 적습니다. 예) 1시간 30분</li>
+<li>대기시간 아래에 마지막 수정 시각이 표시됩니다.</li>
+</ul>
+<b>6. 시술 순서 메모</b>
+<ul>
+<li>대기시간 아래 점선 칸을 눌러 원장님의 시술 순서를 자유롭게 적습니다. 예) 김은지님 > 박서연님 (3번방)</li>
+<li>항목 오른쪽 화살표 → ‘순서에 추가’를 누르면 시간·상태를 뺀 내용이 메모 끝에 ‘ > ’로 이어 붙습니다. 메모 끝의 (괄호) 내용은 맨 뒤에 그대로 유지됩니다.</li>
+</ul>
+<b>7. 위로 고정</b>
+<ul>
+<li>항목 왼쪽 ↑ 버튼을 누르면 시간과 상관없이 일반 대기 항목들보다 위에 고정됩니다(먼저 고정한 순). 다시 누르면 해제됩니다.</li>
+<li>[확인]·[시술중]·[관리중] 항목은 원래대로 그보다 위에 있고, ‘완료’를 누르면 고정은 자동으로 풀립니다.</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="grid" id="grid"></div>
+<div id="toast"></div>
+<div id="login"><form id="lform"><h2>시술 현황표</h2><p>병원 공용 비밀번호를 입력하세요</p><input type="password" id="lpw" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호"><button type="submit">들어가기</button><div id="lerr"></div></form></div>
+<script>
+var DOCS=["H","R","P","S"];
+var items=[];var col=null;
+var shown=null,open=null,settings=null,editing=null,editVal=null,undoTimer=null,notes={},ncol=null;
+function mkNm(tag,text){var n=el("div","nm");if(tag)n.appendChild(tag);n.appendChild(document.createTextNode(text));return n;}
+function sc(it){var s=score(it.text);return(it.ord&&it.text.indexOf("[완료]")!==0&&s>=0)?-5000:s;}
+function setOrd(it){
+  if(!col)return;
+  var v=it.ord?0:Date.now();
+  it.ord=v;
+  col.doc(it.id).update({ord:v}).catch(function(){setStatus("저장하지 못했습니다. 수정 권한을 확인해 주세요.");});
+  render();
+}
+function addToNote(d,it){
+  var s=it.text.replace(/^\[[^\]]*\]\s*/,"").replace(/\d{1,2}:\d{2}\s*/,"").trim();
+  if(!s||!ncol)return;
+  var t=(notes[d]&&notes[d].text)||"",suffix="",m=t.match(/\s*\([^()]*\)\s*$/);
+  if(m){suffix=" "+m[0].trim();t=t.slice(0,m.index);}
+  t=t.trim();
+  var nt=(t?t+" > ":"")+s+suffix,ts=Date.now();
+  notes[d]={text:nt,ts:ts};open=null;
+  ncol.doc(d).set({text:nt,ts:ts}).catch(function(){setStatus("메모를 저장하지 못했습니다. 수정 권한을 확인해 주세요.");});
+  render();
+}
+function renderWait(d){
+  var box=document.getElementById("cnt-"+d);if(!box)return;
+  box.textContent="";
+  var k="w_"+d,n=notes[k]||{text:"",ts:0},ed=editing==="wait:"+d;
+  box.className="cnt"+(n.text||ed?"":" blank");
+  if(ed){
+    var i=document.createElement("input"),timer=null,closed=false;
+    i.value=editVal!==null?editVal:n.text;
+    i.placeholder="예: 1시간 50분";i.setAttribute("aria-label",d+" 현재 대기시간");
+    var commit=function(){var v=i.value.trim();if(v===n.text||!ncol)return;n=notes[k]={text:v,ts:Date.now()};ncol.doc(k).set({text:v,ts:n.ts}).catch(function(){setStatus("대기시간을 저장하지 못했습니다. 수정 권한을 확인해 주세요.");});};
+    var finish=function(){if(closed)return;closed=true;clearTimeout(timer);commit();editing=null;editVal=null;render();};
+    i.oninput=function(){editVal=i.value;clearTimeout(timer);timer=setTimeout(commit,800);};
+    i.onblur=finish;
+    i.addEventListener("keydown",function(e){if(e.key==="Enter")finish();if(e.key==="Escape"){closed=true;clearTimeout(timer);editing=null;editVal=null;render();}});
+    box.appendChild(i);
+    setTimeout(function(){i.focus();i.setSelectionRange(i.value.length,i.value.length);},0);
+  }else{
+    
+    var wv=el("div","wv"),tx=n.text.replace(/^약\s*/,"").replace(/\s*소요\s*$/,"");
+    if(tx){wv.appendChild(document.createTextNode("현재 대기시간 약 "));wv.appendChild(el("span","wr",tx));wv.appendChild(document.createTextNode(" 소요"));}
+    else wv.textContent="현재 대기 없음";
+    box.appendChild(wv);
+    if(!n.ts)box.appendChild(el("small",null,"\u00a0"));else{var t=new Date(n.ts);box.appendChild(el("small",null,("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)+" 수정"));}
+    box.onclick=function(){if(!canEdit||editing!==null)return;editing="wait:"+d;editVal=null;render(true);};
+  }
+}
+function renderNote(d){
+  var box=document.getElementById("note-"+d);if(!box)return;
+  box.textContent="";
+  var n=notes[d]||{text:"",ts:0},ed=editing==="note:"+d;
+  box.className="note"+(n.text||ed?"":" blank");
+  if(ed){
+    var i=document.createElement("input"),timer=null,closed=false;
+    i.value=editVal!==null?editVal:n.text;
+    i.placeholder="시술 순서 입력";
+    i.setAttribute("aria-label",d+" 시술 순서");
+    var commit=function(){var v=i.value.trim();if(v===n.text||!ncol)return;n=notes[d]={text:v,ts:Date.now()};ncol.doc(d).set({text:v,ts:n.ts}).catch(function(){setStatus("메모를 저장하지 못했습니다. 수정 권한을 확인해 주세요.");});};
+    var finish=function(){if(closed)return;closed=true;clearTimeout(timer);commit();editing=null;editVal=null;render();};
+    i.oninput=function(){editVal=i.value;clearTimeout(timer);timer=setTimeout(commit,800);};
+    i.onblur=finish;
+    i.addEventListener("keydown",function(e){if(e.key==="Enter")finish();if(e.key==="Escape"){closed=true;clearTimeout(timer);editing=null;editVal=null;render();}});
+    box.appendChild(i);
+    setTimeout(function(){i.focus();i.setSelectionRange(i.value.length,i.value.length);},0);
+  }else{
+    box.appendChild(el("div",null,n.text||"시술 순서 입력"));
+    if(n.text&&n.ts){var t=new Date(n.ts);box.appendChild(el("small",null,("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)+" 수정"));}
+    box.onclick=function(){if(!canEdit||editing!==null)return;editing="note:"+d;editVal=null;render(true);};
+  }
+}
+function updateClock(){
+  var n=new Date(),w=["일","월","화","수","목","금","토"][n.getDay()];
+  var p=function(x){return("0"+x).slice(-2);};
+  document.getElementById("clock").textContent=n.getFullYear()+"/"+p(n.getMonth()+1)+"/"+p(n.getDate())+" ("+w+") "+p(n.getHours())+":"+p(n.getMinutes());
+}
+function editBox(it){
+  var w=el("div","editbox"),i=document.createElement("input");
+  i.value=editVal!==null?editVal:it.text;i.setAttribute("aria-label","내용 수정");
+  i.oninput=function(){editVal=i.value;clearTimeout(timer);timer=setTimeout(commit,800);};
+  var timer=null,closed=false;
+  function commit(){var v=i.value.trim();if(v&&fmt(v)!==it.text){it.text=fmt(v);save(it.id,it.text);}}
+  function finish(){if(closed)return;closed=true;clearTimeout(timer);commit();editing=null;editVal=null;render();}
+  i.onblur=finish;
+  i.addEventListener("keydown",function(e){if(e.key==="Enter")finish();if(e.key==="Escape"){closed=true;clearTimeout(timer);editing=null;editVal=null;render();}});
+  w.appendChild(i);
+  setTimeout(function(){i.focus();i.setSelectionRange(i.value.length,i.value.length);},0);
+  return w;
+}
+function showUndo(it){
+  var t=document.getElementById("toast");t.textContent="";t.appendChild(document.createTextNode("삭제했어요 "));
+  var b=el("button",null,"되돌리기");
+  b.onclick=function(){col.doc(it.id).set({doctor:it.doctor,text:it.text,ts:it.ts,ord:it.ord||0});t.style.display="none";};
+  t.appendChild(b);t.style.display="flex";clearTimeout(undoTimer);
+  undoTimer=setTimeout(function(){t.style.display="none";},7000);
+}
+function isShown(d){return !shown||shown.indexOf(d)>=0;}
+function renderChips(){
+  var box=document.getElementById("chips");box.textContent="";
+  box.appendChild(el("span","chiplabel","오늘 근무"));
+  DOCS.forEach(function(d){
+    var b=el("button","chip"+(isShown(d)?" on":""),d);
+    b.setAttribute("aria-pressed",isShown(d)?"true":"false");
+    b.onclick=function(){toggleDoc(d);};
+    box.appendChild(b);
+  });
+}
+function toggleDoc(d){
+  if(!settings||!canEdit)return;
+  var cur=shown?shown.slice():DOCS.slice();
+  var i=cur.indexOf(d);if(i>=0)cur.splice(i,1);else cur.push(d);
+  shown=cur;render();
+  settings.set({doctors:cur}).catch(function(){setStatus("설정을 저장하지 못했습니다. 수정 권한을 확인해 주세요.");});
+}
+function fmt(val){
+  if(!val)return"";
+  var m=val.match(/^(\*|\[확인\])\s*(\d{3,4})(.*)/);
+  if(m&&val.indexOf(":")<0){var n=m[2];return"[확인] "+n.slice(0,-2)+":"+n.slice(-2)+m[3];}
+  else if(val.charAt(0)==="*")return"[확인] "+val.replace(/^\*\s*/,"").trim();
+  m=val.match(/^(~|\[시술중\]|시술중)\s*(\d{3,4})(.*)/);
+  if(m&&val.indexOf(":")<0){n=m[2];return"[시술중] "+n.slice(0,-2)+":"+n.slice(-2)+m[3];}
+  else if(val.charAt(0)==="~"||val.indexOf("시술중")===0)return"[시술중] "+val.replace(/^(~\s*|시술중\s*)/,"").trim();
+  m=val.match(/^(\[관리중\]|관리중|#)\s*(\d{3,4})(.*)/);
+  if(m&&val.indexOf(":")<0){n=m[2];return"[관리중] "+n.slice(0,-2)+":"+n.slice(-2)+m[3];}
+  else if(val.charAt(0)==="#"||val.indexOf("관리중")===0)return"[관리중] "+val.replace(/^(#\s*|관리중\s*)/,"").trim();
+  m=val.match(/^(\d{3,4})(.*)/);
+  if(m&&val.indexOf(":")<0){n=m[1];return n.slice(0,-2)+":"+n.slice(-2)+m[2];}
+  return val;
+}
+function absScore(t){var m=t.match(/(\d+):(\d+)/);if(!m)return 9999;var h=parseInt(m[1],10);if(h>=1&&h<=9)h+=12;return h*100+parseInt(m[2],10);}
+function score(t){var a=absScore(t);if(t.indexOf("[확인]")===0)return-20000+a;if(t.indexOf("[시술중]")===0)return-15000+a;if(t.indexOf("[관리중]")===0)return-10000+a;if(t.indexOf("[완료]")===0)return 20000+a;return a;}
+function setTag(t,tag){var b=t.replace(/^\[(확인|시술중|관리중|완료)\]\s*/,"");return tag?"["+tag+"] "+b:b;}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function render(force){
+  if(editing!==null&&!force)return;
+  var now=new Date(),cur=now.getHours()*100+now.getMinutes();
+  updateClock();
+  renderChips();
+  DOCS.forEach(function(d){
+    var cc=document.getElementById("col-"+d);if(cc)cc.style.display=isShown(d)?"":"none";
+    var list=document.getElementById("list-"+d);if(!list)return;
+    list.textContent="";
+    var mine=items.filter(function(i){return i.doctor===d;}).sort(function(a,b){return(sc(a)-sc(b))||((a.ord&&b.ord)?a.ord-b.ord:0)||(score(a.text)-score(b.text))||(a.ts-b.ts);});
+    
+    renderWait(d);
+    renderNote(d);
+    
+    
+    if(!mine.length)list.appendChild(el("div","empty","대기 없음"));
+    mine.forEach(function(it){
+      var done=it.text.indexOf("[완료]")===0,ab=absScore(it.text);
+      var row=el("div","item"+(done?" done":"")),txt=el("div","txt");
+      var tagTxt=null,text=it.text,m=text.match(/^\[(확인|시술중|관리중|완료)\]\s*/);
+      if(m){var cls=m[1]==="확인"?"t1":m[1]==="시술중"?"t2":m[1]==="완료"?"t4":"t3";tagTxt=el("span","tag "+cls,"["+m[1]+"] ");text=text.slice(m[0].length);}
+      var tm=text.match(/\d{1,2}:\d{1,2}/);
+      if(tm){
+        txt.appendChild(el("span",(ab<cur&&!done)?"tm past":"tm",tm[0]));var nmt=(text.slice(0,tm.index)+" "+text.slice(tm.index+tm[0].length)).trim();
+        
+        txt.appendChild(mkNm(tagTxt,nmt));
+      }else txt.appendChild(mkNm(tagTxt,text));
+      txt.style.cursor="text";txt.onclick=function(){if(!canEdit)return;editing=it.id;editVal=null;render(true);};var top=el("div","top");var pinned=!!it.ord&&!done;var pb=el("button","pb"+(pinned?" on":""),"↑");pb.setAttribute("aria-label",pinned?"고정 해제":"위로 고정");pb.setAttribute("aria-pressed",pinned?"true":"false");pb.title=pinned?"고정 해제":"위로 고정";pb.onclick=function(){setOrd(it);};if(!done)top.appendChild(pb);top.appendChild(editing===it.id?editBox(it):txt);var mb=el("button","del mb"+(open===it.id?" open":""),"");mb.setAttribute("aria-label","상태");mb.onclick=function(){open=open===it.id?null:it.id;render();};top.appendChild(mb);var del=el("button","del","×");del.setAttribute("aria-label","삭제");del.onclick=function(){remove(it.id);};top.appendChild(del);row.appendChild(top);
+      var acts=el("div","acts");
+      [["확인","확인"],["시술중","시술중"],["관리중","관리중"],["완료","완료"],["해제",""]].forEach(function(p){
+        var b=el("button",null,p[0]);b.onclick=function(){open=null;save(it.id,setTag(it.text,p[1]));if(p[1]==="완료"&&it.ord&&col){it.ord=0;col.doc(it.id).update({ord:0}).catch(function(){});}};acts.appendChild(b);
+      });
+      if(!done){var an=el("button","addn","순서에 추가");an.onclick=function(){addToNote(d,it);};acts.appendChild(an);}
+      if(open===it.id)row.appendChild(acts);list.appendChild(row);
+    });
+  });
+}
+function save(id,text){if(!col)return;col.doc(id).update({text:text}).catch(function(){setStatus("저장하지 못했습니다. 수정 권한을 확인해 주세요.");});}
+function remove(id){
+  if(!col)return;
+  var it=items.filter(function(x){return x.id===id;})[0];
+  col.doc(id).delete().then(function(){if(it)showUndo(it);}).catch(function(){setStatus("삭제하지 못했습니다. 수정 권한을 확인해 주세요.");});
+}
+function setStatus(s){document.getElementById("status").textContent=s;}
+function add(d,input){
+  var v=input.value.trim();if(!v||!col)return;
+  col.add({doctor:d,text:fmt(v),ts:Date.now()}).then(function(){input.value="";}).catch(function(){setStatus("추가하지 못했습니다. 수정 권한을 확인해 주세요.");});
+}
+var grid=document.getElementById("grid");
+DOCS.forEach(function(d){
+  var c=el("div","col");c.id="col-"+d;c.appendChild(el("h2",null,d));
+  var cn=el("div","cnt");cn.id="cnt-"+d;c.appendChild(cn);
+  var nb=el("div","note blank");nb.id="note-"+d;c.appendChild(nb);
+  var a=el("div","add"),inp=document.createElement("input");inp.placeholder="예: 1430 홍길동";inp.setAttribute("aria-label",d+" 입력");
+  var btn=el("button",null,"추가");btn.onclick=function(){add(d,inp);};
+  inp.addEventListener("keydown",function(e){if(e.key==="Enter")add(d,inp);});
+  a.appendChild(inp);a.appendChild(btn);c.appendChild(a);
+  var l=el("div");l.id="list-"+d;c.appendChild(l);grid.appendChild(c);
+});
+render();
+setInterval(function(){if(editing===null)render();},30000);
+setInterval(updateClock,10000);
+var pt=document.getElementById("ptog"),pn=document.getElementById("panel");
+function setPanel(o){pn.hidden=!o;pt.classList.toggle("open",o);pt.setAttribute("aria-expanded",String(o));try{localStorage.setItem("panelOpen",o?"1":"0");}catch(e){}}
+pt.onclick=function(){setPanel(pn.hidden);};
+try{if(localStorage.getItem("panelOpen")==="0")setPanel(false);}catch(e){}
+document.getElementById("gbtn").onclick=function(){var d=document.getElementById("gdet");d.hidden=!d.hidden;this.classList.toggle("open",!d.hidden);this.setAttribute("aria-expanded",String(!d.hidden));};
+// ===== Firebase 설정: Firebase 콘솔에서 받은 값을 아래에 붙여넣으세요 =====
+var FIREBASE_CONFIG={
+  apiKey:"AIzaSyC-eQ8Na7TkxVqknWm5GRbhP3LmRh-S9MI",
+  authDomain:"dr-designer-clinic.firebaseapp.com",
+  projectId:"dr-designer-clinic",
+  storageBucket:"dr-designer-clinic.firebasestorage.app",
+  messagingSenderId:"674600811234",
+  appId:"1:674600811234:web:22a96fc396cf60c23ebcbb"
+};
+var EDIT_EMAIL="staff@clinic-board.app"; // 수정용 계정 이메일
+var VIEW_EMAIL="view@clinic-board.app";  // 보기 전용 계정 이메일
+var canEdit=false;
+// ==========================================================================
+var loaded=false,started=false,loadTimer=null,unsubs=[];
+function showLogin(on){document.getElementById("login").style.display=on?"flex":"none";document.getElementById("logout").hidden=on;if(on)setTimeout(function(){document.getElementById("lpw").focus();},0);}
+function startData(db){
+  if(started)return;started=true;loaded=false;
+  setStatus("연결 중…");
+  clearTimeout(loadTimer);loadTimer=setTimeout(function(){if(!loaded)setStatus("데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.");},10000);
+  col=db.collection("items");settings=db.doc("settings/today");ncol=db.collection("notes");
+  unsubs.push(ncol.onSnapshot(function(s){notes={};s.docs.forEach(function(x){var v=x.data();notes[x.id]={text:String(v.text||""),ts:v.ts||0};});render();},function(){}));
+  unsubs.push(settings.onSnapshot(function(s){var x=s.exists?s.data():null;shown=x&&Array.isArray(x.doctors)?x.doctors:null;render();},function(){}));
+  unsubs.push(col.onSnapshot(function(snap){
+    loaded=true;clearTimeout(loadTimer);setStatus(canEdit?"실시간 연결됨":"실시간 연결됨 · 보기 전용");
+    items=snap.docs.map(function(d){var x=d.data();return{id:d.id,doctor:x.doctor,text:String(x.text||""),ts:x.ts||0,ord:x.ord||0};});
+    render();
+  },function(){clearTimeout(loadTimer);setStatus("연결 오류가 발생했습니다. 페이지를 새로고침해 주세요.");}));
+}
+function stopData(){unsubs.forEach(function(u){try{u();}catch(e){}});unsubs=[];started=false;col=null;settings=null;ncol=null;items=[];notes={};render();}
+(function(){
+  if(typeof firebase==="undefined"){setStatus("공유 기능을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");return;}
+  if(FIREBASE_CONFIG.apiKey.indexOf("여기에")===0){setStatus("아직 Firebase 설정이 입력되지 않았습니다.");return;}
+  firebase.initializeApp(FIREBASE_CONFIG);
+  var auth=firebase.auth(),db=firebase.firestore();
+  auth.onAuthStateChanged(function(u){if(u){canEdit=u.email===EDIT_EMAIL;document.body.classList.toggle("ro",!canEdit);showLogin(false);startData(db);}else{stopData();setStatus("로그인이 필요합니다.");showLogin(true);}});
+  document.getElementById("lform").onsubmit=function(e){
+    e.preventDefault();var pw=document.getElementById("lpw").value,er=document.getElementById("lerr");er.textContent="";
+    if(!pw)return;
+    var bad=function(err){var c=err&&err.code||"";return c.indexOf("invalid")>=0||c.indexOf("wrong-password")>=0||c.indexOf("user-not-found")>=0;};
+    auth.signInWithEmailAndPassword(EDIT_EMAIL,pw).catch(function(err){if(bad(err))return auth.signInWithEmailAndPassword(VIEW_EMAIL,pw);throw err;}).then(function(){document.getElementById("lpw").value="";}).catch(function(err){
+      var c=err&&err.code||"";
+      er.textContent=c.indexOf("too-many")>=0?"시도가 너무 많습니다. 잠시 후 다시 해 주세요.":c.indexOf("network")>=0?"인터넷 연결을 확인해 주세요.":"비밀번호가 맞지 않습니다.";
+    });
+  };
+  document.getElementById("logout").onclick=function(){if(confirm("이 기기에서 로그아웃할까요?"))auth.signOut();};
+})();
+</script>
+</body>
+</html>
