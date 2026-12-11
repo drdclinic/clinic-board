@@ -92,18 +92,18 @@ body.ro .pb,body.ro .chip{pointer-events:none}
 body.ro .txt,body.ro .note,body.ro .cnt{cursor:default!important}
 body.ro .note.blank{display:none}
 #logout{border:0;background:transparent;color:var(--sub);text-decoration:underline;font-size:12px;cursor:pointer;margin-left:6px;padding:0}
-.head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
-.head h2{margin:0!important;flex:none;width:22px;font-size:18px!important}
-.head .cnt{flex:1;min-width:0;margin:0;padding:3px 6px;text-align:left}
-.head .cnt .wv{font-size:13px;line-height:1.3}
-.head .cnt.blank .wv{font-size:13px}
-.head .cnt small{display:inline;font-size:10px;margin-left:4px}
-.head .cnt .wv{display:inline}
-.head .cnt input{font-size:14px;padding:3px 5px;text-align:left}
-.col{padding:8px}
-.add{margin-bottom:4px}
-.add input{padding:6px 8px}
-.add button{padding:6px 10px}
+.grid.compact .head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.grid.compact .head h2{margin:0!important;flex:none;width:22px;font-size:18px!important}
+.grid.compact .head .cnt{flex:1;min-width:0;margin:0;padding:3px 6px;text-align:left}
+.grid.compact .head .cnt .wv{font-size:13px;line-height:1.3}
+.grid.compact .head .cnt.blank .wv{font-size:13px}
+.grid.compact .head .cnt small{display:inline;font-size:10px;margin-left:4px}
+.grid.compact .head .cnt .wv{display:inline}
+.grid.compact .head .cnt input{font-size:14px;padding:3px 5px;text-align:left}
+.grid.compact .col{padding:8px}
+.grid.compact .add{margin-bottom:4px}
+.grid.compact .add input{padding:6px 8px}
+.grid.compact .add button{padding:6px 10px}
 </style>
 </head>
 <body>
@@ -141,8 +141,8 @@ body.ro .note.blank{display:none}
 </ul>
 <b>5. 현재 대기시간</b>
 <ul>
-<li>원장님 이름 옆 ‘대기 없음 / 대기 약 ○○’ 칸을 눌러 시간만 적습니다. 예) 1시간 30분</li>
-<li>대기시간 옆에 마지막 수정 시각이 표시됩니다.</li>
+<li>원장님 이름 옆(또는 아래)의 대기시간 칸을 눌러 시간만 적습니다. 예) 1시간 30분. 3명 이상 근무일 때는 칸이 한 줄로 줄어듭니다.</li>
+<li>대기시간 칸에 마지막 수정 시각이 표시됩니다.</li>
 </ul>
 </div>
 </div>
@@ -193,8 +193,9 @@ function renderWait(d){
   }else{
     
     var wv=el("div","wv"),tx=n.text.replace(/^약\s*/,"").replace(/\s*소요\s*$/,"");
-    if(tx){wv.appendChild(document.createTextNode("대기 약 "));wv.appendChild(el("span","wr",tx));}
-    else wv.textContent="대기 없음";
+    var cp=grid.classList.contains("compact");
+    if(tx){wv.appendChild(document.createTextNode(cp?"대기 약 ":"현재 대기시간 약 "));wv.appendChild(el("span","wr",tx));if(!cp)wv.appendChild(document.createTextNode(" 소요"));}
+    else wv.textContent=cp?"대기 없음":"현재 대기 없음";
     box.appendChild(wv);
     if(!n.ts)box.appendChild(el("small",null,"\u00a0"));else{var t=new Date(n.ts);box.appendChild(el("small",null,("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)+" 수정"));}
     box.onclick=function(){if(!canEdit||editing!==null)return;editing="wait:"+d;editVal=null;render(true);};
@@ -291,6 +292,7 @@ function render(force){
   var now=new Date(),cur=now.getHours()*100+now.getMinutes();
   updateClock();
   renderChips();
+  grid.classList.toggle("compact",DOCS.filter(isShown).length>2);
   DOCS.forEach(function(d){
     var cc=document.getElementById("col-"+d);if(cc)cc.style.display=isShown(d)?"":"none";
     var list=document.getElementById("list-"+d);if(!list)return;
