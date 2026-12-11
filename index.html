@@ -92,6 +92,18 @@ body.ro .pb,body.ro .chip{pointer-events:none}
 body.ro .txt,body.ro .note,body.ro .cnt{cursor:default!important}
 body.ro .note.blank{display:none}
 #logout{border:0;background:transparent;color:var(--sub);text-decoration:underline;font-size:12px;cursor:pointer;margin-left:6px;padding:0}
+.head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.head h2{margin:0!important;flex:none;width:22px;font-size:18px!important}
+.head .cnt{flex:1;min-width:0;margin:0;padding:3px 6px;text-align:left}
+.head .cnt .wv{font-size:13px;line-height:1.3}
+.head .cnt.blank .wv{font-size:13px}
+.head .cnt small{display:inline;font-size:10px;margin-left:4px}
+.head .cnt .wv{display:inline}
+.head .cnt input{font-size:14px;padding:3px 5px;text-align:left}
+.col{padding:8px}
+.add{margin-bottom:4px}
+.add input{padding:6px 8px}
+.add button{padding:6px 10px}
 </style>
 </head>
 <body>
@@ -129,8 +141,8 @@ body.ro .note.blank{display:none}
 </ul>
 <b>5. 현재 대기시간</b>
 <ul>
-<li>원장님 이름 아래 ‘현재 대기시간 약 ○○ 소요’를 눌러 시간만 적습니다. 예) 1시간 30분</li>
-<li>대기시간 아래에 마지막 수정 시각이 표시됩니다.</li>
+<li>원장님 이름 옆 ‘대기 없음 / 대기 약 ○○’ 칸을 눌러 시간만 적습니다. 예) 1시간 30분</li>
+<li>대기시간 옆에 마지막 수정 시각이 표시됩니다.</li>
 </ul>
 </div>
 </div>
@@ -181,8 +193,8 @@ function renderWait(d){
   }else{
     
     var wv=el("div","wv"),tx=n.text.replace(/^약\s*/,"").replace(/\s*소요\s*$/,"");
-    if(tx){wv.appendChild(document.createTextNode("현재 대기시간 약 "));wv.appendChild(el("span","wr",tx));wv.appendChild(document.createTextNode(" 소요"));}
-    else wv.textContent="현재 대기 없음";
+    if(tx){wv.appendChild(document.createTextNode("대기 약 "));wv.appendChild(el("span","wr",tx));}
+    else wv.textContent="대기 없음";
     box.appendChild(wv);
     if(!n.ts)box.appendChild(el("small",null,"\u00a0"));else{var t=new Date(n.ts);box.appendChild(el("small",null,("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)+" 수정"));}
     box.onclick=function(){if(!canEdit||editing!==null)return;editing="wait:"+d;editVal=null;render(true);};
@@ -318,8 +330,8 @@ function add(d,input){
 }
 var grid=document.getElementById("grid");
 DOCS.forEach(function(d){
-  var c=el("div","col");c.id="col-"+d;c.appendChild(el("h2",null,d));
-  var cn=el("div","cnt");cn.id="cnt-"+d;c.appendChild(cn);
+  var c=el("div","col");c.id="col-"+d;var hd=el("div","head");hd.appendChild(el("h2",null,d));
+  var cn=el("div","cnt");cn.id="cnt-"+d;hd.appendChild(cn);c.appendChild(hd);
   var a=el("div","add"),inp=document.createElement("input");inp.placeholder="예: 1430 홍길동";inp.setAttribute("aria-label",d+" 입력");
   var btn=el("button",null,"추가");btn.onclick=function(){add(d,inp);};
   inp.addEventListener("keydown",function(e){if(e.key==="Enter")add(d,inp);});
