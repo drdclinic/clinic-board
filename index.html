@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>시술 현황표</title>
-<meta name="claude:search" content="원장님별(H, R, P, S) 시술 대기열을 시간순으로 자동 정렬해 여러 사람이 실시간으로 함께 보는 현황표입니다. 시간을 입력하면 항목이 추가되고, 확인·시술중·관리중 상태 버튼으로 표시를 바꿀 수 있습니다. 공유 스프레드시트 대기열 표와 비슷한 깔끔한 열 형태입니다.">
+<title>시술 현황판</title>
+<meta name="claude:search" content="원장님별(H, R, P, S) 시술 대기열을 시간순으로 자동 정렬해 여러 사람이 실시간으로 함께 보는 현황표입니다. 시간을 입력하면 항목이 추가되고, 확인·시술중·관리중 상태 버튼으로 표시를 바꿀 수 있습니다. 공유 스프레드시트 대기열과 비슷한 깔끔한 열 형태입니다.">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -113,7 +113,7 @@ body.ro .note.blank{display:none}
 </style>
 </head>
 <body>
-<h1>시술 현황표 <span id="clock"></span><button class="gtog open" id="ptog" aria-label="오늘 근무와 사용법 열고 닫기" aria-expanded="true"></button></h1>
+<h1>시술 현황판 <span id="clock"></span><button class="gtog open" id="ptog" aria-label="오늘 근무와 사용법 열고 닫기" aria-expanded="true"></button></h1>
 <div id="statusrow" style="font-size:12px;color:var(--sub);margin-bottom:12px;min-height:16px"><span id="status">연결 중…</span><button id="logout" hidden>로그아웃</button></div>
 <div id="panel">
 <div class="chips" id="chips"></div>
@@ -156,7 +156,7 @@ body.ro .note.blank{display:none}
 </div>
 <div class="grid" id="grid"></div>
 <div id="toast"></div>
-<div id="login"><form id="lform"><h2>시술 현황표</h2><p>병원 공용 비밀번호를 입력하세요</p><input type="password" id="lpw" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호"><button type="submit">들어가기</button><div id="lerr"></div></form></div>
+<div id="login"><form id="lform"><h2>시술 현황판</h2><p>병원 공용 비밀번호를 입력하세요</p><input type="password" id="lpw" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호"><button type="submit">들어가기</button><div id="lerr"></div></form></div>
 <script>
 var DOCS=["H","R","P","S"];
 var items=[];var col=null;
