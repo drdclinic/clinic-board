@@ -110,6 +110,12 @@ body.ro .note.blank{display:none}
 .editbox textarea{flex:1;min-width:0;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font-size:14px}
 .add{align-items:flex-start}
 .nm{white-space:pre-line}
+.cnt.skin{display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;text-align:left;margin:0 0 10px;padding:4px 10px;background:var(--card);border:1px solid var(--line);max-width:100%}
+.cnt.skin .sl{font-size:13px;font-weight:700;color:var(--accent)}
+.cnt.skin .wv,.cnt.skin.blank .wv{font-size:13px;line-height:1.3}
+.cnt.skin.blank .wv{font-weight:400}
+.cnt.skin small{display:inline;font-size:10px}
+.cnt.skin input{width:220px;max-width:100%;font-size:14px;padding:3px 5px;text-align:left}
 </style>
 </head>
 <body>
@@ -150,10 +156,12 @@ body.ro .note.blank{display:none}
 <ul>
 <li>원장님 이름 옆(또는 아래)의 대기시간 칸을 눌러 시간만 적습니다. 예) 1시간 30분. 3명 이상 근무일 때는 칸이 한 줄로 줄어듭니다.</li>
 <li>대기시간 칸에 마지막 수정 시각이 표시됩니다.</li>
+<li>피부관리 대기는 원장님 칸 위의 <b>피부관리</b> 칸을 눌러 적습니다. 전체 대기는 시간만(예: 30분), 특정 장비는 장비 이름과 함께(예: LDM 대기 20분, 슈링크 10분) 적으세요. 대기가 없으면 비워 두세요.</li>
 </ul>
 </div>
 </div>
 </div>
+<div class="cnt skin" id="cnt-skin"></div>
 <div class="grid" id="grid"></div>
 <div id="toast"></div>
 <div id="login"><form id="lform"><h2>시술 현황판</h2><p>병원 공용 비밀번호를 입력하세요</p><input type="password" id="lpw" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호"><button type="submit">들어가기</button><div id="lerr"></div></form></div>
@@ -206,6 +214,37 @@ function renderWait(d){
     box.appendChild(wv);
     if(!n.ts)box.appendChild(el("small",null,"\u00a0"));else{var t=new Date(n.ts);box.appendChild(el("small",null,("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)+" 수정"));}
     box.onclick=function(){if(!canEdit||editing!==null)return;editing="wait:"+d;editVal=null;render(true);};
+  }
+}
+function renderSkin(){
+  var box=document.getElementById("cnt-skin");if(!box)return;
+  box.textContent="";
+  var k="w_skin",n=notes[k]||{text:"",ts:0},ed=editing==="wait:skin";
+  box.className="cnt skin"+(n.text||ed?"":" blank");
+  box.appendChild(el("span","sl","피부관리"));
+  if(ed){
+    var i=document.createElement("input"),timer=null,closed=false;
+    i.value=editVal!==null?editVal:n.text;
+    i.placeholder="예: 30분 / LDM 대기 20분";i.setAttribute("aria-label","피부관리 대기");
+    var commit=function(){var v=i.value.trim();if(v===n.text||!ncol)return;n=notes[k]={text:v,ts:Date.now()};ncol.doc(k).set({text:v,ts:n.ts}).catch(function(){setStatus("대기시간을 저장하지 못했습니다. 수정 권한을 확인해 주세요.");});};
+    var finish=function(){if(closed)return;closed=true;clearTimeout(timer);commit();editing=null;editVal=null;render();};
+    i.oninput=function(){editVal=i.value;clearTimeout(timer);timer=setTimeout(commit,800);};
+    i.onblur=finish;
+    i.addEventListener("keydown",function(e){if(e.key==="Enter")finish();if(e.key==="Escape"){closed=true;clearTimeout(timer);editing=null;editVal=null;render();}});
+    box.appendChild(i);
+    setTimeout(function(){i.focus();i.setSelectionRange(i.value.length,i.value.length);},0);
+  }else{
+    var wv=el("span","wv"),tx=n.text.replace(/\s*소요\s*$/,"");
+    if(!tx)wv.textContent="대기 없음";
+    else{
+      if(/^\d/.test(tx))tx="대기 약 "+tx;
+      var re=/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분/g,last=0,m;
+      while((m=re.exec(tx))){wv.appendChild(document.createTextNode(tx.slice(last,m.index)));wv.appendChild(el("span","wr",m[0]));last=m.index+m[0].length;}
+      wv.appendChild(document.createTextNode(tx.slice(last)));
+    }
+    box.appendChild(wv);
+    if(n.text&&n.ts){var t=new Date(n.ts);box.appendChild(el("small",null,("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)+" 수정"));}
+    box.onclick=function(){if(!canEdit||editing!==null)return;editing="wait:skin";editVal=null;render(true);};
   }
 }
 function renderNote(d){
@@ -301,6 +340,7 @@ function render(force){
   var now=new Date(),cur=now.getHours()*100+now.getMinutes();
   updateClock();
   renderChips();
+  renderSkin();
   grid.classList.toggle("compact",DOCS.filter(isShown).length>2);
   DOCS.forEach(function(d){
     var cc=document.getElementById("col-"+d);if(cc)cc.style.display=isShown(d)?"":"none";
