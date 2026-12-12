@@ -110,14 +110,14 @@ body.ro .note.blank{display:none}
 .editbox textarea{flex:1;min-width:0;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font-size:14px}
 .add{align-items:flex-start}
 .nm{white-space:pre-line}
-.cnt.skin{display:block;max-width:100%;margin:0 0 10px;padding:6px 4px;background:var(--card);border:1px solid var(--line)}
-.cnt.skin .sl{display:block;font-size:13px;font-weight:700;color:var(--accent);margin-bottom:1px}
-.cnt.skin .wv{display:block}
-.cnt.skin.cp{padding:3px 8px;text-align:left}
-.cnt.skin.cp .sl{display:inline;margin:0 6px 0 0}
-.cnt.skin.cp .wv,.cnt.skin.cp.blank .wv{display:inline;font-size:13px}
-.cnt.skin.cp small{display:inline;font-size:10px;margin-left:4px}
-.cnt.skin.cp input{width:auto;font-size:14px;padding:3px 5px;text-align:left}
+.cnt.skin{display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;max-width:100%;text-align:left;margin:0 0 10px;padding:6px 12px;background:var(--card);border:1px solid var(--line)}
+.cnt.skin .sl{font-size:14px;font-weight:700;color:var(--accent)}
+.cnt.skin .wv{font-size:15px;line-height:1.35}
+.cnt.skin small{display:inline;font-size:11px}
+.cnt.skin.blank{padding:4px 10px;background:transparent;border-style:dashed}
+.cnt.skin.blank .sl{font-size:12px;color:var(--sub)}
+.cnt.skin.blank .wv{font-size:12px;font-weight:400}
+.cnt.skin input{width:220px;max-width:100%;font-size:14px;padding:3px 5px;text-align:left}
 </style>
 </head>
 <body>
@@ -218,19 +218,11 @@ function renderWait(d){
     box.onclick=function(){if(!canEdit||editing!==null)return;editing="wait:"+d;editVal=null;render(true);};
   }
 }
-function fitSkin(){
-  var box=document.getElementById("cnt-skin");if(!box)return;
-  var c=null;DOCS.some(function(d){var x=document.getElementById("col-"+d);if(x&&x.style.display!=="none"){c=x;return true;}});
-  box.style.width=c?c.offsetWidth+"px":"";
-}
-window.addEventListener("resize",fitSkin);
 function renderSkin(){
   var box=document.getElementById("cnt-skin");if(!box)return;
   box.textContent="";
   var k="w_skin",n=notes[k]||{text:"",ts:0},ed=editing==="wait:skin";
-  var cp=grid.classList.contains("compact");
-  box.className="cnt skin"+(cp?" cp":"")+(n.text||ed?"":" blank");
-  fitSkin();
+  box.className="cnt skin"+(n.text||ed?"":" blank");
   box.appendChild(el("span","sl","관리"));
   if(ed){
     var i=document.createElement("input"),timer=null,closed=false;
@@ -244,7 +236,7 @@ function renderSkin(){
     box.appendChild(i);
     setTimeout(function(){i.focus();i.setSelectionRange(i.value.length,i.value.length);},0);
   }else{
-    var wv=el(cp?"span":"div","wv"),tx=n.text.replace(/\s*소요\s*$/,"");
+    var wv=el("span","wv"),tx=n.text.replace(/\s*소요\s*$/,"");
     if(!tx)wv.textContent="대기 없음";
     else{
       tx=tx.split(/\s*[,，]\s*/).map(function(x){x=x.replace(/(^|\s)대기(\s|$)/g," ").replace(/\s+/g," ").trim();return x?x+" 대기":"";}).filter(Boolean).join(", ");
