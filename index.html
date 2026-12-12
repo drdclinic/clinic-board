@@ -209,7 +209,7 @@ function renderWait(d){
     
     var wv=el("div","wv"),tx=n.text.replace(/^약\s*/,"").replace(/\s*소요\s*$/,"");
     var cp=grid.classList.contains("compact");
-    if(tx){wv.appendChild(document.createTextNode(cp?"대기 약 ":"현재 대기시간 약 "));wv.appendChild(el("span","wr",tx));if(!cp)wv.appendChild(document.createTextNode(" 소요"));}
+    if(tx){wv.appendChild(document.createTextNode("대기시간 약 "));wv.appendChild(el("span","wr",tx));}
     else wv.textContent=cp?"대기 없음":"현재 대기 없음";
     box.appendChild(wv);
     if(!n.ts)box.appendChild(el("small",null,"\u00a0"));else{var t=new Date(n.ts);box.appendChild(el("small",null,("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2)+" 수정"));}
