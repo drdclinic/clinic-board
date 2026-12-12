@@ -156,7 +156,7 @@ body.ro .note.blank{display:none}
 <ul>
 <li>원장님 이름 옆(또는 아래)의 대기시간 칸을 눌러 시간만 적습니다. 예) 1시간 30분. 3명 이상 근무일 때는 칸이 한 줄로 줄어듭니다.</li>
 <li>대기시간 칸에 마지막 수정 시각이 표시됩니다.</li>
-<li>피부관리 대기는 원장님 칸 위의 <b>피부관리</b> 칸을 눌러 적습니다. 전체 대기는 시간만(예: 30분), 특정 장비는 장비 이름과 함께(예: LDM 대기 20분, 슈링크 10분) 적으세요. 대기가 없으면 비워 두세요.</li>
+<li>관리 대기는 원장님 칸 위의 <b>관리</b> 칸을 눌러 적습니다. 전체 대기는 시간만(예: 30분), 특정 장비는 장비 이름과 함께(예: LDM 대기 20분, 슈링크 10분) 적으세요. 대기가 없으면 비워 두세요.</li>
 </ul>
 </div>
 </div>
@@ -221,11 +221,11 @@ function renderSkin(){
   box.textContent="";
   var k="w_skin",n=notes[k]||{text:"",ts:0},ed=editing==="wait:skin";
   box.className="cnt skin"+(n.text||ed?"":" blank");
-  box.appendChild(el("span","sl","피부관리"));
+  box.appendChild(el("span","sl","관리"));
   if(ed){
     var i=document.createElement("input"),timer=null,closed=false;
     i.value=editVal!==null?editVal:n.text;
-    i.placeholder="예: 30분 / LDM 대기 20분";i.setAttribute("aria-label","피부관리 대기");
+    i.placeholder="예: 30분 / LDM 대기 20분";i.setAttribute("aria-label","관리 대기");
     var commit=function(){var v=i.value.trim();if(v===n.text||!ncol)return;n=notes[k]={text:v,ts:Date.now()};ncol.doc(k).set({text:v,ts:n.ts}).catch(function(){setStatus("대기시간을 저장하지 못했습니다. 수정 권한을 확인해 주세요.");});};
     var finish=function(){if(closed)return;closed=true;clearTimeout(timer);commit();editing=null;editVal=null;render();};
     i.oninput=function(){editVal=i.value;clearTimeout(timer);timer=setTimeout(commit,800);};
