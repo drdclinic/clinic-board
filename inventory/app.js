@@ -222,7 +222,7 @@
     var a = document.activeElement, key = a && main.contains(a) ? a.getAttribute("data-k") : null, sel = null;
     if (key && a.selectionStart !== undefined) { try { sel = [a.selectionStart, a.selectionEnd]; } catch (e) { } }
     var scroll = window.scrollY;
-    main.innerHTML = VIEWS[S.tab]();
+    main.innerHTML = S.fatal ? '<div class="card welcome"><h2>연결할 수 없습니다</h2><p>' + esc(S.fatal) + '</p><p><a class="btn pri" href="?demo=1">체험 모드로 열기</a></p></div>' : VIEWS[S.tab]();
     if (key) { var b = main.querySelector('[data-k="' + key + '"]'); if (b) { b.focus(); if (sel && b.setSelectionRange) try { b.setSelectionRange(sel[0], sel[1]); } catch (e) { } } }
     window.scrollTo(0, scroll);
     var badge = $("#ordbadge"), n = orderCandidates("all").length;
@@ -526,7 +526,7 @@
       "<li><b>사용</b>: 매번 적어도 되고, 월말에 ‘실사’ 탭에서 센 수량만 넣어도 됩니다. 차이가 사용량으로 기록됩니다.</li>" +
       "<li><b>반품</b>은 ‘반품’, 다른 병원과 빌리고 빌려준 것은 ‘차용’으로 적습니다. 차용은 재고에는 반영되지만 입고·사용 합계에는 들어가지 않습니다 (기존 시트 규칙과 같음).</li>" +
       "<li>보기 전용 비밀번호로 로그인하면 볼 수만 있습니다.</li></ul></div>";
-    if (!DB.demo) h += '<div class="card"><div class="ch"><b>저장이 안 될 때 (관리자용)</b></div><p class="sub">“저장 권한이 없습니다”가 뜨면 Firebase 콘솔 → Firestore Database → 규칙에 아래 내용이 포함되어 있는지 확인해 주세요. 시술 현황판 규칙은 그대로 두고 이 부분만 추가하면 됩니다.</p><pre class="code">match /inv/{doc} {\n  allow read: if request.auth != null;\n  allow write: if request.auth.token.email == "staff@clinic-board.app";\n}\nmatch /inv_sum/{doc} {\n  allow read: if request.auth != null;\n  allow write: if request.auth.token.email == "staff@clinic-board.app";\n}\nmatch /inv_tx/{doc} {\n  allow read: if request.auth != null;\n  allow write: if request.auth.token.email == "staff@clinic-board.app";\n}</pre></div>';
+    if (!DB.demo) h += '<div class="card"><div class="ch"><b>저장이 안 될 때 (관리자용)</b></div><p class="sub">“저장 권한이 없습니다”가 뜨면 Firebase 콘솔 → Firestore Database → 규칙에 아래 내용이 포함되어 있는지 확인해 주세요. </p><pre class="code">match /inv/{doc} {\n  allow read: if request.auth != null;\n  allow write: if request.auth.token.email == "staff@inventory.app";\n}\nmatch /inv_sum/{doc} {\n  allow read: if request.auth != null;\n  allow write: if request.auth.token.email == "staff@inventory.app";\n}\nmatch /inv_tx/{doc} {\n  allow read: if request.auth != null;\n  allow write: if request.auth.token.email == "staff@inventory.app";\n}</pre></div>';
     else h += '<div class="card"><div class="ch"><b>체험 모드</b></div><p class="sub">지금은 체험 모드입니다. 입력한 내용은 이 브라우저에만 저장되고 실제 데이터에는 영향이 없습니다.</p><button class="btn" data-act="demo-reset">체험 데이터 모두 지우기</button> <a class="btn" href="./">실제 화면으로</a></div>';
     return h;
   };
@@ -1010,7 +1010,7 @@
     S.user = u;
     if (u) { showLogin(false); startData(); }
     else { stopData(); S.items = {}; S.loaded = { items: false, stock: false }; setStatus("로그인이 필요합니다."); showLogin(true); render(); }
-  }, function (msg) { setStatus(msg); });
+  }, function (msg) { setStatus(msg); S.fatal = msg; render(); });
   $("#lform").addEventListener("submit", function (e) {
     e.preventDefault();
     var pw = $("#lpw").value, er = $("#lerr"); er.textContent = ""; if (!pw) return;
@@ -1019,7 +1019,7 @@
       er.textContent = c.indexOf("too-many") >= 0 ? "시도가 너무 많습니다. 잠시 후 다시 해 주세요." : c.indexOf("network") >= 0 ? "인터넷 연결을 확인해 주세요." : "비밀번호가 맞지 않습니다.";
     });
   });
-  $("#logout").addEventListener("click", function () { if (confirm("이 기기에서 로그아웃할까요? (시술 현황판도 함께 로그아웃됩니다)")) DB.logout(); });
+  $("#logout").addEventListener("click", function () { if (confirm("이 기기에서 로그아웃할까요? ")) DB.logout(); });
   if (DB.demo) document.body.classList.add("demo");
   render();
 

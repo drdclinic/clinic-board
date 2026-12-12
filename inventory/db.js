@@ -1,6 +1,6 @@
 /*
  * 저장소 연결 부분.
- *  - 실제: 시술 현황판과 같은 Firebase(Firestore) 프로젝트, 같은 로그인 계정
+ *  - 실제: 재고관리 전용 Firebase(Firestore) 프로젝트와 로그인 (시술 현황판과 따로)
  *  - 체험(주소 끝에 ?demo=1): 이 기기 브라우저에만 저장, 실제 데이터에 영향 없음
  *
  * 데이터 구조 (읽기 횟수를 줄이려고 큰 문서 몇 개 + 기록 문서들로 나눔)
@@ -13,16 +13,19 @@
 (function (root) {
   "use strict";
 
+  // ===== 재고관리 전용 Firebase 설정 (시술 현황판과 따로) =====
+  // Firebase 콘솔에서 재고관리용 새 프로젝트를 만들고 받은 값을 붙여넣으세요.
   var FIREBASE_CONFIG = {
-    apiKey: "AIzaSyC-eQ8Na7TkxVqknWm5GRbhP3LmRh-S9MI",
-    authDomain: "dr-designer-clinic.firebaseapp.com",
-    projectId: "dr-designer-clinic",
-    storageBucket: "dr-designer-clinic.firebasestorage.app",
-    messagingSenderId: "674600811234",
-    appId: "1:674600811234:web:22a96fc396cf60c23ebcbb"
+    apiKey: "여기에-붙여넣기",
+    authDomain: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
   };
-  var EDIT_EMAIL = "staff@clinic-board.app"; // 수정용 계정 (현황판과 같음)
-  var VIEW_EMAIL = "view@clinic-board.app";  // 보기 전용 계정
+  var EDIT_EMAIL = "staff@inventory.app"; // 수정용 계정 (Firebase 인증에서 만들 이메일)
+  var VIEW_EMAIL = "view@inventory.app";  // 보기 전용 계정
+  // ============================================================
 
   var INC = function (n) { return { __inc: n }; };
   var DEL = { __del: true };
@@ -139,6 +142,7 @@
     }
     this.start = function (onUser, onError) {
       if (typeof firebase === "undefined") { onError("공유 기능을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요."); return; }
+      if (FIREBASE_CONFIG.apiKey.indexOf("여기에") === 0) { onError("아직 재고관리용 저장공간(Firebase)이 설정되지 않았습니다. 주소 끝에 ?demo=1 을 붙이면 체험할 수 있어요."); return; }
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       auth = firebase.auth(); db = firebase.firestore(); FV = firebase.firestore.FieldValue;
       auth.onAuthStateChanged(function (u) {
