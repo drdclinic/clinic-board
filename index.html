@@ -110,12 +110,14 @@ body.ro .note.blank{display:none}
 .editbox textarea{flex:1;min-width:0;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font-size:14px}
 .add{align-items:flex-start}
 .nm{white-space:pre-line}
-.cnt.skin{display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;text-align:left;margin:0 0 10px;padding:4px 10px;background:var(--card);border:1px solid var(--line);max-width:100%}
-.cnt.skin .sl{font-size:13px;font-weight:700;color:var(--accent)}
-.cnt.skin .wv,.cnt.skin.blank .wv{font-size:13px;line-height:1.3}
-.cnt.skin.blank .wv{font-weight:400}
-.cnt.skin small{display:inline;font-size:10px}
-.cnt.skin input{width:220px;max-width:100%;font-size:14px;padding:3px 5px;text-align:left}
+.cnt.skin{display:block;max-width:100%;margin:0 0 10px;padding:6px 4px;background:var(--card);border:1px solid var(--line)}
+.cnt.skin .sl{display:block;font-size:13px;font-weight:700;color:var(--accent);margin-bottom:1px}
+.cnt.skin .wv{display:block}
+.cnt.skin.cp{padding:3px 8px;text-align:left}
+.cnt.skin.cp .sl{display:inline;margin:0 6px 0 0}
+.cnt.skin.cp .wv,.cnt.skin.cp.blank .wv{display:inline;font-size:13px}
+.cnt.skin.cp small{display:inline;font-size:10px;margin-left:4px}
+.cnt.skin.cp input{width:auto;font-size:14px;padding:3px 5px;text-align:left}
 </style>
 </head>
 <body>
@@ -156,7 +158,7 @@ body.ro .note.blank{display:none}
 <ul>
 <li>원장님 이름 옆(또는 아래)의 대기시간 칸을 눌러 시간만 적습니다. 예) 1시간 30분. 3명 이상 근무일 때는 칸이 한 줄로 줄어듭니다.</li>
 <li>대기시간 칸에 마지막 수정 시각이 표시됩니다.</li>
-<li>관리 대기는 원장님 칸 위의 <b>관리</b> 칸을 눌러 적습니다. 전체 대기는 시간만(예: 30분), 특정 장비는 장비 이름과 함께(예: LDM 대기 20분, 슈링크 10분) 적으세요. 대기가 없으면 비워 두세요.</li>
+<li>관리 대기는 원장님 칸 위의 <b>관리</b> 칸을 눌러 적습니다. 시간만 적으면(예: 30분) "30분 대기", 장비와 함께 적으면(예: LDM 20분) "LDM 20분 대기"로 뒤에 대기가 자동으로 붙습니다. 여러 개는 쉼표로 나눠 적으세요(예: LDM 20분, 슈링크 10분). 대기가 없으면 비워 두세요.</li>
 </ul>
 </div>
 </div>
@@ -216,16 +218,24 @@ function renderWait(d){
     box.onclick=function(){if(!canEdit||editing!==null)return;editing="wait:"+d;editVal=null;render(true);};
   }
 }
+function fitSkin(){
+  var box=document.getElementById("cnt-skin");if(!box)return;
+  var c=null;DOCS.some(function(d){var x=document.getElementById("col-"+d);if(x&&x.style.display!=="none"){c=x;return true;}});
+  box.style.width=c?c.offsetWidth+"px":"";
+}
+window.addEventListener("resize",fitSkin);
 function renderSkin(){
   var box=document.getElementById("cnt-skin");if(!box)return;
   box.textContent="";
   var k="w_skin",n=notes[k]||{text:"",ts:0},ed=editing==="wait:skin";
-  box.className="cnt skin"+(n.text||ed?"":" blank");
+  var cp=grid.classList.contains("compact");
+  box.className="cnt skin"+(cp?" cp":"")+(n.text||ed?"":" blank");
+  fitSkin();
   box.appendChild(el("span","sl","관리"));
   if(ed){
     var i=document.createElement("input"),timer=null,closed=false;
     i.value=editVal!==null?editVal:n.text;
-    i.placeholder="예: 30분 / LDM 대기 20분";i.setAttribute("aria-label","관리 대기");
+    i.placeholder="예: 30분 / LDM 20분";i.setAttribute("aria-label","관리 대기");
     var commit=function(){var v=i.value.trim();if(v===n.text||!ncol)return;n=notes[k]={text:v,ts:Date.now()};ncol.doc(k).set({text:v,ts:n.ts}).catch(function(){setStatus("대기시간을 저장하지 못했습니다. 수정 권한을 확인해 주세요.");});};
     var finish=function(){if(closed)return;closed=true;clearTimeout(timer);commit();editing=null;editVal=null;render();};
     i.oninput=function(){editVal=i.value;clearTimeout(timer);timer=setTimeout(commit,800);};
@@ -234,10 +244,10 @@ function renderSkin(){
     box.appendChild(i);
     setTimeout(function(){i.focus();i.setSelectionRange(i.value.length,i.value.length);},0);
   }else{
-    var wv=el("span","wv"),tx=n.text.replace(/\s*소요\s*$/,"");
+    var wv=el(cp?"span":"div","wv"),tx=n.text.replace(/\s*소요\s*$/,"");
     if(!tx)wv.textContent="대기 없음";
     else{
-      if(/^\d/.test(tx))tx="대기 약 "+tx;
+      tx=tx.split(/\s*[,，]\s*/).map(function(x){x=x.replace(/(^|\s)대기(\s|$)/g," ").replace(/\s+/g," ").trim();return x?x+" 대기":"";}).filter(Boolean).join(", ");
       var re=/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분/g,last=0,m;
       while((m=re.exec(tx))){wv.appendChild(document.createTextNode(tx.slice(last,m.index)));wv.appendChild(el("span","wr",m[0]));last=m.index+m[0].length;}
       wv.appendChild(document.createTextNode(tx.slice(last)));
@@ -340,7 +350,6 @@ function render(force){
   var now=new Date(),cur=now.getHours()*100+now.getMinutes();
   updateClock();
   renderChips();
-  renderSkin();
   grid.classList.toggle("compact",DOCS.filter(isShown).length>2);
   DOCS.forEach(function(d){
     var cc=document.getElementById("col-"+d);if(cc)cc.style.display=isShown(d)?"":"none";
@@ -367,6 +376,7 @@ function render(force){
 list.appendChild(row);
     });
   });
+  renderSkin();
 }
 function save(id,text){if(!col)return;col.doc(id).update({text:text}).catch(function(){setStatus("저장하지 못했습니다. 수정 권한을 확인해 주세요.");});}
 function remove(id){
