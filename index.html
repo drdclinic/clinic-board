@@ -239,8 +239,8 @@ function renderSkin(){
     var wv=el("span","wv"),tx=n.text.replace(/\s*소요\s*$/,"");
     if(!tx)wv.textContent="대기 없음";
     else{
-      tx=tx.split(/\s*[,，]\s*/).map(function(x){x=x.replace(/(^|\s)대기(\s|$)/g," ").replace(/\s+/g," ").trim();if(!x)return"";var t=x.match(/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분/);return t?(x.slice(0,t.index)+"대기 "+x.slice(t.index)).trim():x+" 대기";}).filter(Boolean).join(", ");
-      var re=/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분/g,last=0,m;
+      tx=tx.split(/\s*[,，]\s*/).map(function(x){x=x.replace(/대기/g," ").replace(/\s+/g," ").trim();if(!x)return"";var t=x.match(/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분|\d+:\d{2}|(?<![A-Za-z가-힣\d])\d+(?![A-Za-z가-힣\d])/);return t?(x.slice(0,t.index)+" 대기 "+x.slice(t.index)).replace(/\s+/g," ").trim():x+" 대기";}).filter(Boolean).join(", ");
+      var re=/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분|\d+:\d{2}|(?<![A-Za-z가-힣\d])\d+(?![A-Za-z가-힣\d])/g,last=0,m;
       while((m=re.exec(tx))){wv.appendChild(document.createTextNode(tx.slice(last,m.index)));wv.appendChild(el("span","wr",m[0]));last=m.index+m[0].length;}
       wv.appendChild(document.createTextNode(tx.slice(last)));
     }
