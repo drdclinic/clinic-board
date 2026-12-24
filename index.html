@@ -158,7 +158,7 @@ body.ro .note.blank{display:none}
 <ul>
 <li>원장님 이름 옆(또는 아래)의 대기시간 칸을 눌러 시간만 적습니다. 예) 1시간 30분. 3명 이상 근무일 때는 칸이 한 줄로 줄어듭니다.</li>
 <li>대기시간 칸에 마지막 수정 시각이 표시됩니다.</li>
-<li>관리 대기는 원장님 칸 위의 <b>관리</b> 칸을 눌러 적습니다. 시간만 적으면(예: 30분) "대기 30분", 장비와 함께 적으면(예: LDM 20분) "LDM 대기 20분"으로 시간 앞에 대기가 자동으로 붙습니다. 여러 개는 쉼표로 나눠 적으세요(예: LDM 20분, 슈링크 10분). 대기가 없으면 비워 두세요.</li>
+<li>관리 대기는 원장님 칸 위의 <b>관리</b> 칸을 눌러 적습니다. 시간만 적으면(예: 30분) "대기 30분", 장비와 함께 적으면(예: LDM 20분) "LDM 대기 20분"으로 시간 앞에 대기가 자동으로 붙습니다. 시간 없이 적으면(예: 조금씩) "대기 조금씩"으로 표시됩니다. 여러 개는 쉼표로 나눠 적으세요(예: LDM 20분, 슈링크 10분). 대기가 없으면 비워 두세요.</li>
 </ul>
 </div>
 </div>
@@ -218,6 +218,12 @@ function renderWait(d){
     box.onclick=function(){if(!canEdit||editing!==null)return;editing="wait:"+d;editVal=null;render(true);};
   }
 }
+// 관리 대기칸에 시간 없이 적었을 때: 직접 쓴 '대기'는 그 자리에, 장비 이름은 '대기' 앞에, 나머지는 '대기' 뒤에 둔다
+function waitNoTime(raw,x){
+  if(raw!==x)return raw;
+  var d=x.match(/^([A-Za-z][A-Za-z0-9+]*|슈링크|울쎄라|써마지|인모드)(?=\s|$)/);
+  return d?(d[0]+" 대기"+x.slice(d[0].length)):"대기 "+x;
+}
 function renderSkin(){
   var box=document.getElementById("cnt-skin");if(!box)return;
   box.textContent="";
@@ -239,7 +245,7 @@ function renderSkin(){
     var wv=el("span","wv"),tx=n.text.replace(/\s*소요\s*$/,"");
     if(!tx)wv.textContent="대기 없음";
     else{
-      tx=tx.split(/\s*[,，]\s*/).map(function(x){x=x.replace(/대기/g," ").replace(/\s+/g," ").trim();if(!x)return"";var t=x.match(/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분|\d+:\d{2}|(?<![A-Za-z가-힣\d])\d+(?![A-Za-z가-힣\d])/);return t?(x.slice(0,t.index)+" 대기 "+x.slice(t.index)).replace(/\s+/g," ").trim():x+" 대기";}).filter(Boolean).join(", ");
+      tx=tx.split(/\s*[,，]\s*/).map(function(x){var raw=x.replace(/\s+/g," ").trim();x=x.replace(/대기/g," ").replace(/\s+/g," ").trim();if(!x)return"";var t=x.match(/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분|\d+:\d{2}|(?<![A-Za-z가-힣\d])\d+(?![A-Za-z가-힣\d])/);return t?(x.slice(0,t.index)+" 대기 "+x.slice(t.index)).replace(/\s+/g," ").trim():waitNoTime(raw,x);}).filter(Boolean).join(", ");
       var re=/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분|\d+:\d{2}|(?<![A-Za-z가-힣\d])\d+(?![A-Za-z가-힣\d])/g,last=0,m;
       while((m=re.exec(tx))){wv.appendChild(document.createTextNode(tx.slice(last,m.index)));wv.appendChild(el("span","wr",m[0]));last=m.index+m[0].length;}
       wv.appendChild(document.createTextNode(tx.slice(last)));
