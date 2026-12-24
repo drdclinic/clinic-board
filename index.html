@@ -240,7 +240,8 @@ function renderSkin(){
     if(!tx)wv.textContent="대기 없음";
     else{
       tx=tx.split(/\s*[,，]\s*/).map(function(x){x=x.replace(/대기/g," ").replace(/\s+/g," ").trim();if(!x)return"";var t=x.match(/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분|\d+:\d{2}|(?<![A-Za-z가-힣\d])\d+(?![A-Za-z가-힣\d])/);return t?(x.slice(0,t.index)+" 대기 "+x.slice(t.index)).replace(/\s+/g," ").trim():x+" 대기";}).filter(Boolean).join(", ");
-      var re=/\d+\s*시간(\s*\d+\s*분)?|\d+\s*분|\d+:\d{2}|(?<![A-Za-z가-힣\d])\d+(?![A-Za-z가-힣\d])/g,last=0,m;
+      // 2-30분, 2~30분처럼 숫자 사이에 들어가는 기호도 숫자와 같은 색으로 묶는다
+      var re=/(?:\d+\s*시간(?:\s*\d+\s*분)?|\d+\s*분|\d+:\d{2}|(?<![A-Za-z가-힣\d])\d+(?![A-Za-z가-힣\d]))(?:\s*[-~–—∼〜～]\s*(?:\d+\s*시간(?:\s*\d+\s*분)?|\d+\s*분|\d+:\d{2}|(?<![A-Za-z가-힣\d])\d+(?![A-Za-z가-힣\d])))*/g,last=0,m;
       while((m=re.exec(tx))){wv.appendChild(document.createTextNode(tx.slice(last,m.index)));wv.appendChild(el("span","wr",m[0]));last=m.index+m[0].length;}
       wv.appendChild(document.createTextNode(tx.slice(last)));
     }
