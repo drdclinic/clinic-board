@@ -61,7 +61,7 @@
   function DemoDB() {
     var KEY = "inv-demo-v1";
     var data = {};
-    try { data = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { data = {}; }
+    try { data = JSON.parse(localStorage.getItem(KEY) || "null") || root.INV_SEED || {}; } catch (e) { data = root.INV_SEED || {}; }
     var docL = [], qL = [];
     function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { } }
     function apply(target, obj) {
@@ -191,6 +191,6 @@
     };
   }
 
-  var demo = /[?&]demo=1/.test(location.search);
+  var demo = !!root.INV_DEMO || /[?&]demo=1/.test(location.search);
   root.InvDB = { db: demo ? new DemoDB() : new FireDB(), INC: INC, DEL: DEL, nest: nest };
 })(this);
