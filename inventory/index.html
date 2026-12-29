@@ -169,6 +169,19 @@ body.demo .top{border-top:3px solid var(--amber)}
   #modal{padding:0;align-items:stretch}
   .mbox{border-radius:0;min-height:100%;max-width:none}
 }
+.banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-radius:12px;padding:10px 14px;margin-bottom:10px;border:1px solid var(--line);background:var(--card)}
+.banner b{font-size:16px;margin-right:6px}.banner span{font-size:13px;color:var(--sub)}
+.banner.b-red{background:var(--red-soft);border-color:transparent}.banner.b-red b{color:var(--red)}
+.banner.b-blue{background:var(--accent-soft);border-color:transparent}.banner.b-blue b{color:var(--accent)}
+details.banner{display:block;background:var(--amber-soft);border-color:transparent}details.banner summary{cursor:pointer}details.banner b{color:var(--amber)}details.banner ul{margin-top:8px}
+.b-blue{background:var(--accent-soft);color:var(--accent)}
+.morelist{display:grid;gap:10px;max-width:560px}
+.morebtn{display:flex;flex-direction:column;gap:3px;text-align:left;cursor:pointer;margin:0;padding:16px 18px}.morebtn b{font-size:17px}
+.morebtn:hover{background:var(--hl)}
+.tab{font-size:16px;padding:10px 16px 11px}
+.more-f summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:12px}
+.inp.big{font-size:20px;padding:10px 12px}
+#moreTy{font-weight:400;font-size:13px}
 </style>
 </head>
 <body>
@@ -182,12 +195,9 @@ body.demo .top{border-top:3px solid var(--amber)}
   </div>
   <nav class="tabs">
     <button class="tab" data-tab="stock">재고</button>
-    <button class="tab" data-tab="tx">입출고 기록</button>
     <button class="tab" data-tab="order">주문<span id="ordbadge" hidden></span></button>
-    <button class="tab" data-tab="count">실사</button>
-    <button class="tab" data-tab="report">월간 보고</button>
-    <button class="tab" data-tab="items">품목</button>
-    <button class="tab" data-tab="settings">설정</button>
+    <button class="tab" data-tab="tx">기록</button>
+    <button class="tab" data-tab="more">더보기</button>
   </nav>
 </header>
 <main id="main"></main>

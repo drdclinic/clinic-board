@@ -215,7 +215,8 @@
   }
   function renderNow() {
     document.body.classList.toggle("ro", !canEdit());
-    $$(".tab").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === S.tab); });
+    var tabOn = ["count", "report", "items", "settings"].indexOf(S.tab) >= 0 ? "more" : S.tab;
+    $$(".tab").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === tabOn); });
     $$("#teamsw button").forEach(function (b) { b.classList.toggle("on", b.dataset.team === S.team); });
     var main = $("#main");
     // 입력 중인 칸을 다시 그려도 커서가 유지되도록
@@ -225,7 +226,7 @@
     main.innerHTML = S.fatal ? '<div class="card welcome"><h2>연결할 수 없습니다</h2><p>' + esc(S.fatal) + '</p><p><a class="btn pri" href="?demo=1">체험 모드로 열기</a></p></div>' : VIEWS[S.tab]();
     if (key) { var b = main.querySelector('[data-k="' + key + '"]'); if (b) { b.focus(); if (sel && b.setSelectionRange) try { b.setSelectionRange(sel[0], sel[1]); } catch (e) { } } }
     window.scrollTo(0, scroll);
-    var badge = $("#ordbadge"), n = orderCandidates("all").length;
+    var badge = $("#ordbadge"), n = orderCandidates(S.team).length;
     badge.textContent = n; badge.hidden = !n;
   }
   function teamLabel(t) { return t === "all" ? "전체" : TEAMS[t]; }
@@ -255,47 +256,43 @@
     var shown = rows.filter(function (r) {
       var it = r.it;
       if (f.cat && it.cat !== f.cat) return false;
-      if (f.st === "need" && !(r.x.st === "order" || r.x.st === "out")) return false;
+      if (f.st === "need" && !(r.x.st === "order" || r.x.st === "out" || r.x.st === "low")) return false;
       if (f.st === "low" && r.x.st !== "low") return false;
       if (f.st === "ok" && r.x.st !== "ok") return false;
       if (q && (it.name + " " + it.code + " " + (it.vendor || "") + " " + (it.spec || "")).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     var rank = { out: 0, order: 1, low: 2, ok: 3, none: 4 };
-    if (f.st === "need" || f.st === "low") shown.sort(function (a, b) { return (a.x.months === null ? 99 : a.x.months) - (b.x.months === null ? 99 : b.x.months); });
+    if (f.st === "need") shown.sort(function (a, b) { return (a.x.months === null ? 99 : a.x.months) - (b.x.months === null ? 99 : b.x.months); });
     else shown.sort(function (a, b) { return CATS.indexOf(a.it.cat) - CATS.indexOf(b.it.cat) || byCode(a.it, b.it); });
 
-    var h = '<div class="sum4">' +
-      '<button class="stat s-red' + (f.st === "need" ? " on" : "") + '" data-act="fst" data-v="need"><b>' + cnt.order + '</b><span>주문 필요</span></button>' +
-      '<button class="stat s-amber' + (f.st === "low" ? " on" : "") + '" data-act="fst" data-v="low"><b>' + cnt.low + '</b><span>부족 (2개월분 미만)</span></button>' +
-      '<button class="stat" data-act="goto" data-tab="tx"><b>' + pend.length + '</b><span>주문 후 미입고</span></button>' +
-      '<div class="stat"><b class="sm">' + won(value) + '</b><span>재고 금액 (' + teamLabel(team) + ', VAT 제외)</span></div></div>';
+    var h = "";
+    var need = cnt.order + cnt.low;
+    if (need) h += '<div class="banner b-red"><div><b>주문할 것 ' + need + '개</b><span>' + (cnt.order ? "급한 것 " + cnt.order + "개 · " : "") + '2개월분이 안 남은 품목</span></div><span class="grow"></span>' +
+      '<button class="btn" data-act="fst" data-v="need">' + (f.st === "need" ? "전체 보기" : "이것만 보기") + '</button><button class="btn pri" data-act="goto" data-tab="order">주문 목록</button></div>';
+    if (pend.length) h += '<div class="banner b-blue"><div><b>도착 기다리는 주문 ' + pend.length + '건</b><span>물건이 오면 입고 확인을 눌러 주세요</span></div><span class="grow"></span><button class="btn" data-act="goto" data-tab="tx">확인하기</button></div>';
     if (exp.length) {
-      h += '<div class="card warn"><div class="ch"><b>유효기간 임박 ' + exp.length + '건</b><span class="sub">' + EXP_DAYS + '일 이내 · 입고 때 적은 유효기간 기준</span></div><ul class="explist">' +
-        exp.slice(0, 8).map(function (t) {
+      h += '<details class="banner b-amber"><summary><b>유효기간 임박 ' + exp.length + '건</b> <span>' + EXP_DAYS + '일 이내 · 눌러서 보기</span></summary><ul class="explist">' +
+        exp.slice(0, 20).map(function (t) {
           var dd = dayDiff(today(), t.exp);
           return '<li><span class="' + (dd < 0 ? "red" : dd <= 30 ? "amber" : "") + '">' + (dd < 0 ? "지남 " + (-dd) + "일" : "D-" + dd) + "</span> " + esc(itemName(t)) +
-            ' <span class="sub">' + esc(TEAMS[t.team]) + " · " + esc(t.exp) + (t.lot ? " · 로트 " + esc(t.lot) : "") + " · 입고 " + fmt(t.qty) + "</span>" +
-            (canEdit() ? ' <button class="lnk" data-act="exp-done" data-id="' + t.id + '">다 씀/정리함</button>' : "") + "</li>";
-        }).join("") + (exp.length > 8 ? "<li class=sub>외 " + (exp.length - 8) + "건</li>" : "") + "</ul></div>";
+            ' <span class="sub">' + esc(TEAMS[t.team]) + " · " + esc(t.exp) + (t.lot ? " · 로트 " + esc(t.lot) : "") + "</span>" +
+            (canEdit() ? ' <button class="lnk" data-act="exp-done" data-id="' + t.id + '">다 씀</button>' : "") + "</li>";
+        }).join("") + "</ul></details>";
     }
-    h += '<div class="tools"><input type="search" class="inp grow" data-k="sq" data-bind="f.q" placeholder="품목명·코드·거래처 검색" value="' + esc(f.q) + '">' +
-      '<select class="inp" data-bind="f.st"><option value="">상태 전체</option><option value="need"' + (f.st === "need" ? " selected" : "") + '>주문 필요</option><option value="low"' + (f.st === "low" ? " selected" : "") + '>부족</option><option value="ok"' + (f.st === "ok" ? " selected" : "") + ">충분</option></select>" +
-      '<label class="chk"><input type="checkbox" data-bind="f.inactive"' + (f.inactive ? " checked" : "") + "> 사용 안 함 포함</label></div>";
+    h += '<div class="tools"><input type="search" class="inp grow" data-k="sq" data-bind="f.q" placeholder="🔍 품목 찾기" value="' + esc(f.q) + '"></div>';
     h += '<div class="chips">' + ['<button class="chip' + (!f.cat ? " on" : "") + '" data-act="fcat" data-v="">전체</button>'].concat(CATS.map(function (c) {
       return '<button class="chip' + (f.cat === c ? " on" : "") + '" data-act="fcat" data-v="' + c + '">' + c + "</button>";
     })).join("") + "</div>";
-    h += '<div class="sub small">' + shown.length + "개 품목 · 적정재고 = 최근 " + AVG_MONTHS + "개월 월평균 사용량 × " + TARGET_MONTHS + " (품목에서 직접 지정 가능)</div>";
     h += '<div class="list">' + (shown.length ? shown.map(function (r) {
       var it = r.it, x = r.x;
-      var teamSplit = team === "all" && it.teams && it.teams.n && it.teams.s ? '<span class="sub"> (간호 ' + fmt(stockOf(it.id, "n")) + " · 피부 " + fmt(stockOf(it.id, "s")) + ")</span>" : "";
+      var teamSplit = team === "all" && it.teams && it.teams.n && it.teams.s ? '<div class="rsub">간호 ' + fmt(stockOf(it.id, "n")) + " · 피부 " + fmt(stockOf(it.id, "s")) + "</div>" : "";
+      var warn = x.st === "out" || x.st === "order" || x.st === "low";
       return '<button class="row st-' + x.st + (it.active === false ? " off" : "") + '" data-act="item" data-id="' + it.id + '">' +
-        '<div class="rmain"><div class="rname">' + esc(it.name) + (it.active === false ? ' <span class="badge b-none">사용 안 함</span>' : "") + "</div>" +
-        '<div class="rsub">' + esc(it.code) + " · " + esc(it.cat) + (it.spec ? " · " + esc(it.spec) : "") + (it.vendor ? " · " + esc(it.vendor) : "") + "</div></div>" +
-        '<div class="rqty"><b>' + fmt(x.stock) + "</b> " + esc(it.unit || "") + teamSplit +
-        '<div class="rsub">' + (x.target !== null ? "적정 " + fmt(x.target) : "") + (x.months !== null ? " · 약 " + fmt(x.months, 1) + "개월분" : "") + (x.pend ? ' · <span class="blue">주문중 ' + fmt(x.pend) + "</span>" : "") + "</div></div>" +
-        '<div class="rst">' + badge(x.st, x.label) + "</div></button>";
-    }).join("") : empty("조건에 맞는 품목이 없습니다.")) + "</div>";
+        '<div class="rmain"><div class="rname">' + esc(it.name) + "</div>" + (it.spec ? '<div class="rsub">' + esc(it.spec) + "</div>" : "") + "</div>" +
+        '<div class="rqty"><b>' + fmt(x.stock) + "</b> " + esc(it.unit || "") + teamSplit + "</div>" +
+        '<div class="rst">' + (warn ? badge(x.st, x.st === "low" ? "곧 부족" : x.label) : x.pend ? '<span class="badge b-blue">주문중</span>' : "") + "</div></button>";
+    }).join("") : empty("찾는 품목이 없습니다.")) + "</div>";
     return h;
   };
 
@@ -486,6 +483,12 @@
     return h;
   };
 
+  // ===== 더보기 =====
+  VIEWS.more = function () {
+    var L = [["count", "월말 재고 세기 (실사)", "센 수량만 넣으면 사용량이 자동으로 계산돼요"], ["report", "월간 보고", "입고 금액, 사용 원가, 원가율"], ["items", "품목 관리", "품목 추가·수정, 코드 자동 부여"], ["settings", "설정", "내 이름, 엑셀 가져오기·백업, 사용 안내"]];
+    return '<div class="morelist">' + L.map(function (x) { return '<button class="card morebtn" data-act="goto" data-tab="' + x[0] + '"><b>' + x[1] + '</b><span class="sub">' + x[2] + "</span></button>"; }).join("") + "</div>";
+  };
+
   // ===== 6. 품목 관리 =====
   VIEWS.items = function () {
     if (!S.loaded.items) return empty("불러오는 중…");
@@ -570,7 +573,9 @@
     var old = opts.old || null;
     var t = old ? JSON.parse(JSON.stringify(old)) : { type: opts.type || "in", team: S.team !== "all" ? S.team : load("lastTeam", "n"), item: opts.item || null, qty: "", date: today(), odate: today(), status: "done", by: myName() };
     if (old) t.id = old.id;
-    var typeBtns = Object.keys(TYPES).filter(function (k) { return k !== "open"; }).map(function (k) { return '<button type="button" data-ty="' + k + '" class="' + (t.type === k ? "on" : "") + '"' + (old ? " disabled" : "") + ">" + TYPES[k] + "</button>"; }).join("");
+    var other = ["ret", "brw", "adj"].indexOf(t.type) >= 0;
+    var typeBtns = ["in", "out", "ret", "brw", "adj"].map(function (k) { var x = ["ret", "brw", "adj"].indexOf(k) >= 0; return '<button type="button" data-ty="' + k + '" class="' + (t.type === k ? "on" : "") + (x ? " xty" : "") + '"' + (x && !other ? " hidden" : "") + (old ? " disabled" : "") + ">" + TYPES[k] + "</button>"; }).join("") +
+      (old || other ? "" : '<button type="button" id="moreTy">반품·차용·조정</button>');
     openModal('<form id="txf"><div class="mh"><b>' + (old ? "기록 수정" : "새 기록") + '</b><button type="button" class="x" data-close aria-label="닫기">×</button></div>' +
       '<div class="seg full" id="tyseg">' + typeBtns + "</div>" +
       '<div class="fg"><label>팀</label><div class="seg" id="tmseg"><button type="button" data-tm="n">간호</button><button type="button" data-tm="s">피부</button></div></div>' +
@@ -593,21 +598,23 @@
       function fields() {
         var it = S.items[t.item] || {}, u = esc(it.unit || ""), h = "";
         if (t.type === "in") {
-          h += '<div class="fg"><label>상태</label><div class="seg" id="stseg"><button type="button" data-st="ordered">주문만 함 (아직 안 옴)</button><button type="button" data-st="done">입고 완료</button></div></div>' +
+          h += '<div class="fg"><label>상태</label><div class="seg" id="stseg"><button type="button" data-st="done">들어왔어요</button><button type="button" data-st="ordered">주문만 했어요</button></div></div>' +
+            '<div class="row2"><div class="fg"><label>수량 (' + (u || "단위") + ')</label><input class="inp big" name="qty" inputmode="decimal" value="' + esc(v("qty")) + '" required></div>' +
+            '<div class="fg"><label>금액 (VAT 포함 총액, 몰라도 됨)</label><input class="inp big" name="amt" inputmode="numeric" value="' + esc(t.amt ? fmt(t.amt) : "") + '"></div></div>' +
+            '<div class="sub calc" id="calc"></div>' +
+            '<details class="more-f"' + (t._more ? " open" : "") + '><summary>더 적기 (날짜, 거래처, 받은 사람, 유효기간)</summary>' +
             '<div class="row2"><div class="fg"><label>주문일</label><input type="date" class="inp" name="odate" value="' + esc(v("odate")) + '"></div>' +
             '<div class="fg rdate"><label>입고일</label><input type="date" class="inp" name="date" value="' + esc(t.status === "done" ? v("date") : today()) + '"></div></div>' +
-            '<div class="row2"><div class="fg"><label>수량 (' + (u || "단위") + ')</label><input class="inp" name="qty" inputmode="decimal" value="' + esc(v("qty")) + '" required></div>' +
-            '<div class="fg"><label>거래 금액 (VAT 포함, 총액)</label><input class="inp" name="amt" inputmode="numeric" value="' + esc(t.amt ? fmt(t.amt) : "") + '"></div></div>' +
-            '<div class="sub calc" id="calc"></div>' +
             '<div class="row2"><div class="fg"><label>거래처</label><input class="inp" name="vendor" value="' + esc(old ? v("vendor") : it.vendor || "") + '"></div>' +
             '<div class="fg"><label>주문자</label><input class="inp" name="by" value="' + esc(v("by")) + '"></div></div>' +
-            '<div class="row2 rdate"><div class="fg"><label>확인자 (받은 사람)</label><input class="inp" name="chk" value="' + esc(old ? v("chk") : t.status === "done" ? myName() : "") + '"></div>' +
-            '<div class="fg"><label>유효기간 (선택)</label><input type="date" class="inp" name="exp" value="' + esc(v("exp")) + '"></div></div>' +
-            '<div class="fg rdate"><label>로트번호 (선택)</label><input class="inp" name="lot" value="' + esc(v("lot")) + '"></div>' +
-            '<label class="chk"><input type="checkbox" name="setprice" checked> 이 단가를 품목의 ‘최신 단가’로 저장</label>';
+            '<div class="row2 rdate"><div class="fg"><label>받은 사람</label><input class="inp" name="chk" value="' + esc(old ? v("chk") : t.status === "done" ? myName() : "") + '"></div>' +
+            '<div class="fg"><label>유효기간</label><input type="date" class="inp" name="exp" value="' + esc(v("exp")) + '"></div></div>' +
+            '<div class="fg rdate"><label>로트번호</label><input class="inp" name="lot" value="' + esc(v("lot")) + '"></div>' +
+            '<label class="chk" style="margin-top:10px"><input type="checkbox" name="setprice" checked> 이 단가를 품목의 ‘최신 단가’로 저장</label></details>';
         } else if (t.type === "out") {
-          h += '<div class="row2"><div class="fg"><label>날짜</label><input type="date" class="inp" name="date" value="' + esc(v("date")) + '"></div><div class="fg"><label>사용 수량 (' + (u || "단위") + ')</label><input class="inp" name="qty" inputmode="decimal" value="' + esc(v("qty")) + '" required></div></div>' +
-            '<div class="fg"><label>담당자</label><input class="inp" name="by" value="' + esc(v("by")) + '"></div>';
+          h += '<div class="fg"><label>사용 수량 (' + (u || "단위") + ')</label><input class="inp big" name="qty" inputmode="decimal" value="' + esc(v("qty")) + '" required></div>' +
+            '<details class="more-f"' + (t._more ? " open" : "") + '><summary>더 적기 (날짜, 담당자)</summary><div class="row2"><div class="fg"><label>날짜</label><input type="date" class="inp" name="date" value="' + esc(v("date")) + '"></div>' +
+            '<div class="fg"><label>담당자</label><input class="inp" name="by" value="' + esc(v("by")) + '"></div></div></details>';
         } else if (t.type === "ret") {
           h += '<div class="row2"><div class="fg"><label>반품일</label><input type="date" class="inp" name="date" value="' + esc(v("date")) + '"></div><div class="fg"><label>반품 수량</label><input class="inp" name="qty" inputmode="decimal" value="' + esc(v("qty")) + '" required></div></div>' +
             '<div class="row2"><div class="fg"><label>환불 금액 (VAT 포함, 선택)</label><input class="inp" name="amt" inputmode="numeric" value="' + esc(t.amt ? fmt(t.amt) : "") + '"></div><div class="fg"><label>담당자</label><input class="inp" name="by" value="' + esc(v("by")) + '"></div></div>';
@@ -620,6 +627,7 @@
           t._dir = neg ? -1 : 1;
         }
         box.querySelector("#tyfields").innerHTML = h;
+        var mf = box.querySelector("#tyfields details.more-f"); if (mf) mf.addEventListener("toggle", function () { t._more = mf.open; });
         box.classList.toggle("ordered", t.type === "in" && t.status === "ordered");
         $$("#stseg button", box).forEach(function (b) { b.classList.toggle("on", b.dataset.st === t.status); });
         $$("#dirseg button", box).forEach(function (b) { b.classList.toggle("on", +b.dataset.dir === t._dir); });
@@ -636,6 +644,7 @@
       box.addEventListener("click", function (e) {
         var b = e.target.closest("button"); if (!b) return;
         if (b.hasAttribute("data-close")) return closeModal();
+        if (b.id === "moreTy") { $$(".xty", box).forEach(function (x) { x.hidden = false; }); b.remove(); return; }
         if (b.dataset.ty) { collect(); t.type = b.dataset.ty; seg(); fields(); }
         if (b.dataset.tm) { t.team = b.dataset.tm; seg(); }
         if (b.dataset.st) { collect(); t.status = b.dataset.st; if (t.status === "done" && !t.chk) t.chk = myName(); fields(); }
